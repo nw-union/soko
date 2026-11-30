@@ -303,7 +303,7 @@ const cancel = (e: Event) => {
 
 // 開いているメニュー。再生速度の選択と、「…」（視聴済み・未視聴の切り替えと、リンクのコピー）
 const COPY_LABEL = "YouTube リンクをコピー";
-let openMenu = $state<"speed" | "more" | null>(null);
+let openMenu = $state<"more" | null>(null);
 let copyLabel = $state(COPY_LABEL);
 
 // メニューの出入り。iOS のメニューと同じく、押したボタンの所からバネのように膨らみ、閉じるときは素早く戻る
@@ -327,7 +327,7 @@ const menuOut = (_: Element) =>
 				css: (t: number) => `opacity: ${t}; transform: scale(${0.6 + 0.4 * t});`,
 			};
 
-const toggleMenu = (menu: "speed" | "more") => {
+const toggleMenu = (menu: "more") => {
 	copyLabel = COPY_LABEL;
 	openMenu = openMenu === menu ? null : menu;
 };
@@ -352,8 +352,6 @@ const copyLink = async () => {
 // 再生・一時停止と再生速度。プレイヤーの準備ができたら、その動画で選べる速度を YouTube から受け取る
 let player = $state<YouTubePlayer | null>(null);
 let moving = $state(false);
-// メニューに出す再生速度。動画で選べない速度（ライブなど）は出さない
-const RATE_CHOICES = [0.5, 1, 1.5, 2];
 let rates = $state<number[]>([]);
 let rate = $state(1);
 
@@ -361,9 +359,8 @@ const playerHandlers = {
 	onready: (p: YouTubePlayer) => {
 		player = p;
 		moving = isPlayingState(p.getPlayerState());
-		rates = p
-			.getAvailablePlaybackRates()
-			.filter((r) => RATE_CHOICES.includes(r));
+		// 長押しの 2 倍速が使えるか（ライブなどは使えない）を確かめるのに使う
+		rates = p.getAvailablePlaybackRates();
 		rate = p.getPlaybackRate();
 	},
 	onstatechange: (state: number) => {
@@ -394,12 +391,7 @@ $effect(() => {
 	};
 });
 
-const changeRate = (r: number) => {
-	player?.setPlaybackRate(r);
-	openMenu = null;
-};
-
-// 速度ボタンは、タップでメニューを開き、長押ししている間だけ 2 倍速にする
+// タイトルなどの所を長押ししている間だけ 2 倍速にする
 const HOLD_MS = 300; // これ以上押し続けたら長押しとみなす
 const BOOST_RATE = 2;
 let boosting = $state(false);
@@ -428,11 +420,6 @@ const holdEnd = () => {
 	// 長押しの後に来るクリックで、メニューを開かないようにする
 	skipClick = true;
 	player?.setPlaybackRate(rateBeforeBoost);
-};
-
-const speedClick = () => {
-	if (skipClick) skipClick = false;
-	else toggleMenu("speed");
 };
 
 // 最初の再生が始まるまでは、プレイヤーの上にサムネイルを重ねて見せる。
@@ -464,26 +451,6 @@ const openInYoutube = (link: HTMLAnchorElement) => {
 	}
 	link.href = url.toString();
 };
-
-const SKIP_SECONDS = 10;
-
-// YouTube の getCurrentTime() は iframe から届いた値を覚えているだけで、seekTo の直後はまだ古い時刻を返す。
-// そのまま足すと連打しても 10 秒ぶんしか動かないので、少しの間は前回の行き先から足していく
-const SKIP_CHAIN_MS = 1000;
-let skipTarget: number | null = null;
-let skipTimer: ReturnType<typeof setTimeout> | undefined;
-
-const skip = (seconds: number) => {
-	if (!player) return;
-	const target = Math.max(0, (skipTarget ?? player.getCurrentTime()) + seconds);
-	player.seekTo(target, true);
-	skipTarget = target;
-	clearTimeout(skipTimer);
-	skipTimer = setTimeout(() => (skipTarget = null), SKIP_CHAIN_MS);
-};
-
-// YouTube 側の設定で 1.25 倍などにされても、そのまま表示できるようにする
-const rateLabel = (r: number) => `${RATE_CHOICES.includes(r) ? r.toFixed(1) : r}×`;
 
 // 上の帯（つまみのある所）を下へスワイプして閉じる。iOS の全画面シートと同じ操作
 const SWIPE_CLOSE = 100; // これ以上下げて離したら閉じる（px）
@@ -695,9 +662,9 @@ const bodySwipe = {
           {/if}
         </div>
         <div class="info">
-          <!-- キーボードでは、下の再生ボタンと速度ボタンで同じ操作ができる -->
+          <!-- キーボードでは、YouTube のプレイヤーで同じ操作ができる -->
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: キーボードでは、下の再生ボタンと速度ボタンで同じ操作ができる -->
+          <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: キーボードでは、YouTube のプレイヤーで同じ操作ができる -->
           <div
             class="summary"
             onclick={summaryClick}
@@ -727,62 +694,6 @@ const bodySwipe = {
           {#if openMenu}
             <button type="button" class="menu-scrim" aria-label="メニューを閉じる" onclick={() => (openMenu = null)}></button>
           {/if}
-          <div class="controls">
-            <button type="button" class="control main" disabled={!player} onclick={togglePlay}>
-              {#if moving}
-                <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
-                <span>一時停止</span>
-              {:else}
-                <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                <span>再生</span>
-              {/if}
-            </button>
-            <button type="button" class="control skip" aria-label="{SKIP_SECONDS}秒戻る" disabled={!player} onclick={() => skip(-SKIP_SECONDS)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 12a8 8 0 1 0 2.6-5.9M6 2.5v4h4" />
-                <text x="12" y="15.6" text-anchor="middle">{SKIP_SECONDS}</text>
-              </svg>
-            </button>
-            <button type="button" class="control skip" aria-label="{SKIP_SECONDS}秒進む" disabled={!player} onclick={() => skip(SKIP_SECONDS)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 12a8 8 0 1 1-2.6-5.9M18 2.5v4h-4" />
-                <text x="12" y="15.6" text-anchor="middle">{SKIP_SECONDS}</text>
-              </svg>
-            </button>
-            <div class="more speed">
-              <button
-                type="button"
-                class="control"
-                class:boosting
-                aria-label="再生速度 {rateLabel(rate)}"
-                aria-haspopup="menu"
-                aria-expanded={openMenu === "speed"}
-                disabled={!player}
-                onclick={speedClick}
-                onpointerdown={holdStart}
-                onpointerup={holdEnd}
-                onpointercancel={holdEnd}
-                oncontextmenu={(e) => e.preventDefault()}
-              >
-                <span>{rateLabel(boosting ? BOOST_RATE : rate)}</span>
-                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4" /></svg>
-              </button>
-              {#if openMenu === "speed"}
-                <div class="menu" role="menu" aria-label="再生速度" in:menuIn out:menuOut>
-                  {#each rates as r (r)}
-                    <button type="button" class="menu-item" role="menuitemradio" aria-checked={r === rate} onclick={() => changeRate(r)}>
-                      <span class="menu-icon">
-                        {#if r === rate}
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                        {/if}
-                      </span>
-                      {rateLabel(r)}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-            </div>
-          </div>
           <div class="actions">
             <a class="open" href={playing.url} target="_blank" rel="noopener noreferrer" onclick={(e) => openInYoutube(e.currentTarget)}>
               <svg class="yt" viewBox="0 0 28 20" aria-hidden="true">
@@ -1433,20 +1344,33 @@ const bodySwipe = {
     translate: 0 -50%;
   }
 
+  /* リキッドグラスの再生ボタン。サムネイルを屈折させたように明るくぼかし、縁に光を乗せて浮かせる */
   .poster-play {
     position: absolute;
     top: 50%;
     left: 50%;
     display: grid;
     place-items: center;
-    width: 4rem;
-    height: 4rem;
+    width: 5.25rem;
+    height: 5.25rem;
     translate: -50% -50%;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgb(0 0 0 / 0.55);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    background:
+      radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%),
+      radial-gradient(90% 70% at 70% 100%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 60%),
+      rgb(255 255 255 / 0.14);
+    backdrop-filter: blur(14px) saturate(190%) brightness(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.15);
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 0.75),
+      inset 0 -1.5px 2px rgb(255 255 255 / 0.25),
+      inset 0 0 0 1px rgb(255 255 255 / 0.35),
+      inset 0 0 22px rgb(255 255 255 / 0.18),
+      0 10px 30px rgb(0 0 0 / 0.35),
+      0 2px 6px rgb(0 0 0 / 0.2);
+    transition: transform 200ms, opacity 200ms;
     /* Chrome は、透明にした別オリジンの iframe へのクリックを YouTube が受け付けない。
        そのため、再生ボタンは本物のボタンにして、API（playVideo）で再生する */
     pointer-events: auto;
@@ -1460,9 +1384,18 @@ const bodySwipe = {
     }
   }
 
+  .poster-play:active {
+    transform: scale(0.94);
+  }
+
+  .poster-play:disabled {
+    opacity: 0.6;
+  }
+
   .poster-play svg {
-    width: 2rem;
-    height: 2rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35));
     margin-left: 0.2rem; /* ▶ は重心が左寄りに見えるので、少し右にずらす */
     fill: #fff;
   }
@@ -1547,18 +1480,6 @@ const bodySwipe = {
     stroke-linejoin: round;
   }
 
-  /* 再生・一時停止、10 秒戻る・進む、再生速度のボタン。「YouTube で開く」の上に、半透明のグレーで横に並べる。
-     下の行と共通の 5 列に載せ、ボタンの端を揃える。再生は 2 列ぶん（4:2:2:2） */
-  .controls {
-    /* 10 秒戻る・進むを連打しても、スマートフォンのダブルタップ拡大にしない */
-    touch-action: manipulation;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.45rem;
-    align-self: stretch;
-    margin-top: 1.25rem;
-  }
-
   .control {
     position: relative;
     box-sizing: border-box;
@@ -1606,48 +1527,15 @@ const bodySwipe = {
     stroke-linejoin: round;
   }
 
-  /* 10 秒戻る・進むは記号だけの小さなボタン。矢印の輪の中に秒数を入れる */
+  /* 記号だけの小さなボタン */
   .control.skip {
     padding: 0;
   }
 
-  /* 主ボタン。Apple TV アプリの「再生」と同じ、白地に黒い文字。他のボタンより一回り大きい */
-  .control.main {
-    grid-column: span 2;
-    min-height: 50px;
-    border-radius: 14px;
-    background: var(--label);
-    color: #000;
-    font-size: 1rem;
-  }
-
-  .control.main:hover {
-    background: #fff;
-  }
-
-  .skip svg {
-    width: 1.6rem;
-    height: 1.6rem;
-    stroke-width: 1.6;
-  }
-
-  .skip text {
-    fill: currentColor;
-    stroke: none;
-    font: 700 8px system-ui, sans-serif;
-  }
-
-  /* 再生・一時停止の記号は塗りつぶす */
+  /* 記号は塗りつぶす */
   .control .solid {
     fill: currentColor;
     stroke: none;
-  }
-
-  .control .chevron {
-    width: 1rem;
-    height: 1rem;
-    margin-left: -0.1rem;
-    opacity: 0.6;
   }
 
   /* 「YouTube で開く」と「…」の行。「YouTube で開く」は 4 列ぶん（8:2） */
@@ -1657,7 +1545,7 @@ const bodySwipe = {
     align-items: center;
     gap: 0.45rem;
     align-self: stretch;
-    margin-top: 0.6rem;
+    margin-top: 1.25rem;
   }
 
   .more {
@@ -1668,21 +1556,7 @@ const bodySwipe = {
     width: 100%;
   }
 
-  /* 列の幅に収まるよう、左右の余白はなくす。長押しで文字の選択や長押しメニューが出ないようにする */
-  .more.speed .control {
-    padding: 0;
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  /* 長押しで 2 倍速になっている間は、明るくして効いていることを見せる */
-  .more.speed .control.boosting {
-    background: rgb(255 255 255 / 0.32);
-  }
-
-  /* 「…」と再生速度のメニュー。iOS 26 のメニューと同じ、大きな角丸のガラスの面を、押したボタンに重ねて膨らませる。
+  /* 「…」のメニュー。iOS 26 のメニューと同じ、大きな角丸のガラスの面を、押したボタンに重ねて膨らませる。
      白いボタンの真上でも文字が読めるよう、裏を暗くしてから色を載せる（白の上で約 6:1） */
   .menu {
     position: absolute;
@@ -1709,11 +1583,6 @@ const bodySwipe = {
       inset 0 0 18px rgb(255 255 255 / 0.05),
       0 2px 8px rgb(0 0 0 / 0.25),
       0 18px 50px rgb(0 0 0 / 0.45);
-  }
-
-  /* 再生速度は文字が短いので、幅を詰める */
-  .more.speed .menu {
-    min-width: 9.5rem;
   }
 
   /* 行は区切り線なしで並べ、押した行だけ丸い面で光らせる。角丸は外側の面と同心にする（1.75rem - 余白 0.5rem） */
@@ -1870,7 +1739,6 @@ const bodySwipe = {
       font-size: 2rem;
     }
 
-    .controls,
     .actions {
       align-self: flex-start;
       width: 24rem;
