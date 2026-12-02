@@ -1344,7 +1344,8 @@ const bodySwipe = {
     translate: 0 -50%;
   }
 
-  /* リキッドグラスの再生ボタン。サムネイルを屈折させたように明るくぼかし、縁に光を乗せて浮かせる */
+  /* リキッドグラスの再生ボタン。白を薄く、ぼかしを弱くして、後ろのサムネイルが透けて見えるようにし、
+     縁に細い光を乗せて浮かせる（iOS の動画プレイヤーの再生ボタンと同じくらいの透け感） */
   .poster-play {
     position: absolute;
     top: 50%;
@@ -1358,18 +1359,18 @@ const bodySwipe = {
     border: 0;
     border-radius: 50%;
     background:
-      radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%),
-      radial-gradient(90% 70% at 70% 100%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 60%),
-      rgb(255 255 255 / 0.14);
-    backdrop-filter: blur(14px) saturate(190%) brightness(1.15);
-    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.15);
+      radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 55%),
+      radial-gradient(90% 70% at 70% 100%, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 60%),
+      rgb(255 255 255 / 0.04);
+    backdrop-filter: blur(6px) saturate(140%);
+    -webkit-backdrop-filter: blur(6px) saturate(140%);
     box-shadow:
-      inset 0 1.5px 1px rgb(255 255 255 / 0.75),
-      inset 0 -1.5px 2px rgb(255 255 255 / 0.25),
-      inset 0 0 0 1px rgb(255 255 255 / 0.35),
-      inset 0 0 22px rgb(255 255 255 / 0.18),
-      0 10px 30px rgb(0 0 0 / 0.35),
-      0 2px 6px rgb(0 0 0 / 0.2);
+      inset 0 1.5px 1px rgb(255 255 255 / 0.55),
+      inset 0 -1px 2px rgb(255 255 255 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.3),
+      inset 0 0 18px rgb(255 255 255 / 0.08),
+      0 8px 24px rgb(0 0 0 / 0.2),
+      0 1px 4px rgb(0 0 0 / 0.12);
     transition: transform 200ms, opacity 200ms;
     /* Chrome は、透明にした別オリジンの iframe へのクリックを YouTube が受け付けない。
        そのため、再生ボタンは本物のボタンにして、API（playVideo）で再生する */
