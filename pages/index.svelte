@@ -218,8 +218,17 @@ const setWatched = async (video: Video, watched: boolean) => {
 const markWatched = (video: Video) => setWatched(video, true);
 
 // PWA は閉じても裏にページが残り、開き直してもローダーが走らないので、新着が古いままになる。
-// しばらく裏にあってから戻ったら、取り直す。見ている途中で並びが変わらないよう、再生中やシートを開いている間は取り直さない
+// しばらく裏にあってから戻ったら、取り直す。見ている途中で並びが変わらないよう、再生中やシートを開いている間は待って、閉じたときに取り直す
 const REFRESH_AFTER_HIDDEN_MS = 30_000;
+let refreshPending = false;
+
+// refresh() は通信に失敗するとページ全体を読み込み直し、ログイン中の / はサービスワーカーに保存していないので、
+// オフラインの画面になってしまう。通信できないときは取り直さず、古い一覧のまま見せる
+const refreshFeed = () => {
+	if (!navigator.onLine) return;
+	refreshPending = false;
+	router.refresh();
+};
 
 onMount(() => {
 	let hiddenAt = 0;
@@ -228,13 +237,25 @@ onMount(() => {
 			hiddenAt = Date.now();
 			return;
 		}
-		if (playing || playlistOpen) return;
 		if (Date.now() - hiddenAt < REFRESH_AFTER_HIDDEN_MS) return;
-		router.flush("/");
-		router.refresh();
+		refreshPending = true;
+		if (!playing && !playlistOpen) refreshFeed();
+	};
+	// 通信できずに見送っていたら、つながったときに取り直す
+	const onOnline = () => {
+		if (refreshPending && !playing && !playlistOpen) refreshFeed();
 	};
 	document.addEventListener("visibilitychange", onVisibility);
-	return () => document.removeEventListener("visibilitychange", onVisibility);
+	window.addEventListener("online", onOnline);
+	return () => {
+		document.removeEventListener("visibilitychange", onVisibility);
+		window.removeEventListener("online", onOnline);
+	};
+});
+
+// 再生画面やシートを開いている間に戻ってきていたら、閉じたときに取り直す
+$effect(() => {
+	if (!playing && !playlistOpen && refreshPending) refreshFeed();
 });
 
 // 開いている間に一度だけ、再生が始まったら見たことにする。
