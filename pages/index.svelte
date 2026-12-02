@@ -217,6 +217,26 @@ const setWatched = async (video: Video, watched: boolean) => {
 
 const markWatched = (video: Video) => setWatched(video, true);
 
+// PWA は閉じても裏にページが残り、開き直してもローダーが走らないので、新着が古いままになる。
+// しばらく裏にあってから戻ったら、取り直す。見ている途中で並びが変わらないよう、再生中やシートを開いている間は取り直さない
+const REFRESH_AFTER_HIDDEN_MS = 30_000;
+
+onMount(() => {
+	let hiddenAt = 0;
+	const onVisibility = () => {
+		if (document.hidden) {
+			hiddenAt = Date.now();
+			return;
+		}
+		if (playing || playlistOpen) return;
+		if (Date.now() - hiddenAt < REFRESH_AFTER_HIDDEN_MS) return;
+		router.flush("/");
+		router.refresh();
+	};
+	document.addEventListener("visibilitychange", onVisibility);
+	return () => document.removeEventListener("visibilitychange", onVisibility);
+});
+
 // 開いている間に一度だけ、再生が始まったら見たことにする。
 // 読み込みの後などにも再生中の通知は来るので、毎回記録すると「未視聴にする」がすぐ戻ってしまう
 let countedPlay = false;
