@@ -15,7 +15,7 @@
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.27",
     "@better-auth/passkey": "1.7.27",
-    "@cfworker/json-schema": "^4.1.6",
+    "@cfworker/json-schema": "^4.1.7",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nw-union/nw-utils": "^0.0.11",
     "better-auth": "1.7.27",
