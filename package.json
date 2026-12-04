@@ -18,7 +18,7 @@
     "@cfworker/json-schema": "^4.1.7",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nw-union/nw-utils": "^0.0.11",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.29",
     "hono": "^4.13.23",
     "jose": "6.2.18",
     "svelte": "^5.59.1",
