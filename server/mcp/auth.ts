@@ -1,7 +1,8 @@
 // /api/mcp のアクセストークン（OAuth の JWT）の検証。
 // トークンは better-auth の oauth-provider（auth.ts）が発行し、jwt プラグインの鍵で署名している。
 // Cookie のセッションは使わない（Authorization: Bearer だけ）。ユーザーはトークンの sub からだけ決める
-import { createLocalJWKSet, type JSONWebKeySet, jwtVerify } from "jose";
+import { type Jwks, verifyJwt } from "@nw-union/nw-utils/lib/jwt";
+import { isErr } from "@nw-union/nw-utils/lib/rslt";
 import {
   isMcpScope,
   type McpScope,
@@ -34,34 +35,27 @@ export const parseBearer = (header: string | null | undefined) => {
  * ユーザーのトークン（sub・joined_at がある）でなければ null
  */
 export const newAccessTokenVerifier =
-  (origin: string, getJwks: () => Promise<JSONWebKeySet>) =>
+  (origin: string, getJwks: () => Promise<Jwks>) =>
   async (token: string): Promise<McpPrincipal | null> => {
-    try {
-      const { payload } = await jwtVerify(
-        token,
-        createLocalJWKSet(await getJwks()),
-        {
-          issuer: oauthIssuer(origin),
-          audience: mcpResource(origin),
-          typ: "at+jwt",
-          requiredClaims: ["exp", "sub"],
-        },
-      );
-      const { sub, joined_at, azp, client_id, scope } = payload;
-      const clientId = typeof azp === "string" ? azp : client_id;
-      if (
-        typeof sub !== "string" ||
-        typeof joined_at !== "string" ||
-        typeof clientId !== "string"
-      )
-        return null;
-      const scopes =
-        typeof scope === "string"
-          ? scope.split(" ").filter((s): s is McpScope => isMcpScope(s))
-          : [];
-      return { userId: sub, joinedAt: joined_at, clientId, scopes };
-    } catch {
-      // 署名・期限・iss・aud・typ のどれかが違う
+    // 署名・期限・iss・aud・typ のどれかが違えば Failure
+    const verified = await verifyJwt(token, await getJwks(), {
+      issuer: oauthIssuer(origin),
+      audience: mcpResource(origin),
+      typ: "at+jwt",
+      requiredClaims: ["exp", "sub"],
+    });
+    if (isErr(verified)) return null;
+    const { sub, joined_at, azp, client_id, scope } = verified.value.payload;
+    const clientId = typeof azp === "string" ? azp : client_id;
+    if (
+      typeof sub !== "string" ||
+      typeof joined_at !== "string" ||
+      typeof clientId !== "string"
+    )
       return null;
-    }
+    const scopes =
+      typeof scope === "string"
+        ? scope.split(" ").filter((s): s is McpScope => isMcpScope(s))
+        : [];
+    return { userId: sub, joinedAt: joined_at, clientId, scopes };
   };

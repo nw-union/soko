@@ -1,52 +1,53 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import {
-  exportJWK,
-  generateKeyPair,
-  type JSONWebKeySet,
-  type KeyObject,
-  SignJWT,
-} from "jose";
+import { type Jwks, signJwt } from "@nw-union/nw-utils/lib/jwt";
 import { newAccessTokenVerifier, parseBearer } from "./auth.ts";
 
 const ORIGIN = "https://soko.example";
 const NOW = Math.floor(Date.now() / 1000);
 
-let privateKey: CryptoKey | KeyObject;
-let otherKey: CryptoKey | KeyObject;
-let jwks: JSONWebKeySet;
+let privateKey: CryptoKey;
+let otherKey: CryptoKey;
+let jwks: Jwks;
+
+const generateEd25519 = () =>
+  crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+    "sign",
+    "verify",
+  ]) as Promise<CryptoKeyPair>;
 
 beforeAll(async () => {
-  const pair = await generateKeyPair("EdDSA", { extractable: true });
+  const pair = await generateEd25519();
   privateKey = pair.privateKey;
-  otherKey = (await generateKeyPair("EdDSA")).privateKey;
-  jwks = {
-    keys: [{ ...(await exportJWK(pair.publicKey)), kid: "k1", alg: "EdDSA" }],
-  };
+  otherKey = (await generateEd25519()).privateKey;
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwks = { keys: [{ ...jwk, kty: "OKP", kid: "k1", alg: "EdDSA" }] };
 });
 
 const sign = (
   claims: Record<string, unknown> = {},
   opts: {
-    key?: CryptoKey | KeyObject;
+    key?: CryptoKey;
     typ?: string;
     exp?: number;
     iss?: string;
     aud?: string;
   } = {},
 ) =>
-  new SignJWT({
-    sub: "user1",
-    azp: "client1",
-    scope: "videos:read watches:write offline_access openid",
-    joined_at: "2026-01-01T00:00:00.000Z",
-    ...claims,
-  })
-    .setProtectedHeader({ alg: "EdDSA", kid: "k1", typ: opts.typ ?? "at+jwt" })
-    .setIssuer(opts.iss ?? `${ORIGIN}/api/auth`)
-    .setAudience(opts.aud ?? `${ORIGIN}/api/mcp`)
-    .setIssuedAt(NOW)
-    .setExpirationTime(opts.exp ?? NOW + 3600)
-    .sign(opts.key ?? privateKey);
+  signJwt(
+    {
+      sub: "user1",
+      azp: "client1",
+      scope: "videos:read watches:write offline_access openid",
+      joined_at: "2026-01-01T00:00:00.000Z",
+      iss: opts.iss ?? `${ORIGIN}/api/auth`,
+      aud: opts.aud ?? `${ORIGIN}/api/mcp`,
+      iat: NOW,
+      exp: opts.exp ?? NOW + 3600,
+      ...claims,
+    },
+    opts.key ?? privateKey,
+    { alg: "EdDSA", kid: "k1", typ: opts.typ ?? "at+jwt" },
+  );
 
 const verify = (token: string) =>
   newAccessTokenVerifier(ORIGIN, async () => jwks)(token);
