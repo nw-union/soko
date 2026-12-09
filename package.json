@@ -27,7 +27,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/bun": "^1.4.5",
-    "@void/svelte": "1.11.0",
+    "@void/svelte": "1.13.1",
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@^8.3.8000",
     "vite-plus": "^1.7.0",
