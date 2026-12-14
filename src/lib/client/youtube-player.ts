@@ -39,22 +39,27 @@ declare global {
   }
 }
 
-// API のスクリプトは、最初に動画を開いたときに一度だけ読み込む
-let api: Promise<YouTubeApi> | undefined;
+// API のスクリプトは、最初に動画を開いたときに一度だけ読み込む。
+// API は iframe からのメッセージを自分のウィンドウで受け取るので、iframe を置くウィンドウ
+// （Picture-in-Picture の小窓など）ごとに、そのウィンドウへ読み込む
+const apis = new WeakMap<Window, Promise<YouTubeApi>>();
 
-const loadApi = () => {
-  api ??= new Promise((resolve) => {
-    if (window.YT?.Player) return resolve(window.YT);
-    const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
+const loadApi = (win: Window) => {
+  let api = apis.get(win);
+  if (api) return api;
+  api = new Promise((resolve) => {
+    if (win.YT?.Player) return resolve(win.YT);
+    const previous = win.onYouTubeIframeAPIReady;
+    win.onYouTubeIframeAPIReady = () => {
       previous?.();
-      if (window.YT) resolve(window.YT);
+      if (win.YT) resolve(win.YT);
     };
-    const script = document.createElement("script");
+    const script = win.document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     // append は使わない。Void が読み込む Workers の型（HTMLRewriter の Element）と DOM の Element が合わさり、型が合わなくなる
-    document.head.appendChild(script);
+    win.document.head.appendChild(script);
   });
+  apis.set(win, api);
   return api;
 };
 
@@ -72,7 +77,7 @@ export const youtubePlayer = (
   },
 ) => {
   let alive = true;
-  loadApi().then((YT) => {
+  loadApi(iframe.ownerDocument.defaultView ?? window).then((YT) => {
     if (!alive) return;
     new YT.Player(iframe, {
       // API は既定で www.youtube.com からのメッセージしか受け取らない。

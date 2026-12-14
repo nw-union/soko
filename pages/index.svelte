@@ -24,6 +24,7 @@ import {
 	type YouTubePlayer,
 	youtubePlayer,
 } from "../src/lib/client/youtube-player";
+import { isPipSupported, openPip, type PipResult } from "../src/lib/client/pip";
 
 let { newVideos, randomVideos, playlists }: Props = $props();
 
@@ -280,6 +281,8 @@ const playingDescription = $derived(
 );
 
 const play = (video: Video) => {
+	// 小窓で別の動画を流していたら閉じる（音が重ならないように）
+	if (pip && pip.id !== video.youtubeId) pip.close();
 	loadDescription(video.youtubeId);
 	playing = video;
 	played = false;
@@ -493,6 +496,48 @@ const openInYoutube = (link: HTMLAnchorElement) => {
 	link.href = url.toString();
 };
 
+// Picture-in-Picture の小窓で流す（パソコンの Chrome・Edge。src/lib/client/pip.ts）。
+// アプリのプレイヤーは止めて「小窓で再生中」と見せ、小窓を閉じたら、その位置からアプリのプレイヤーで続ける。
+// 再生画面を閉じても小窓は流れ続ける（ほかの動画を開いたら閉じる）
+let pipSupported = $state(false);
+let pip = $state<{ id: string; close: () => void } | null>(null);
+
+onMount(() => {
+	pipSupported = isPipSupported();
+});
+
+const startPip = async () => {
+	const video = playing;
+	if (!video || pip) return;
+	openMenu = null;
+	const start = player?.getCurrentTime() ?? 0;
+	let counted = false;
+	const opened = await openPip({
+		embed: video.embed,
+		title: video.title,
+		aspectRatio: video.aspectRatio,
+		start,
+		rate,
+		onplay: () => {
+			if (counted) return;
+			counted = true;
+			markWatched(video);
+		},
+		onclose: (result) => pipClosed(video.youtubeId, result),
+	}).catch(() => null);
+	if (!opened) return;
+	pip = { id: video.youtubeId, close: opened.close };
+	player?.pauseVideo();
+};
+
+const pipClosed = (id: string, { time, moving: wasMoving }: PipResult) => {
+	if (pip?.id === id) pip = null;
+	if (playing?.youtubeId !== id || !player) return;
+	player.seekTo(time, true);
+	if (wasMoving) player.playVideo();
+	else if (time > 0) played = true;
+};
+
 // 上の帯（つまみのある所）を下へスワイプして閉じる。iOS の全画面シートと同じ操作
 const SWIPE_CLOSE = 100; // これ以上下げて離したら閉じる（px）
 let dragY = $state(0);
@@ -693,7 +738,14 @@ const bodySwipe = {
             allowfullscreen
             referrerpolicy="strict-origin-when-cross-origin"
           ></iframe>
-          {#if !played}
+          {#if pip && pip.id === playing.youtubeId}
+            <!-- 小窓で流している間は、プレイヤーを覆って知らせる。押すと小窓を閉じて、ここで続きから流す -->
+            <span class="pip-cover">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" /><rect x="12" y="11.5" width="7" height="5.5" rx="1" class="fill" /></svg>
+              <span>ピクチャ・イン・ピクチャで再生中</span>
+              <button type="button" class="control" onclick={() => pip?.close()}>ここで再生</button>
+            </span>
+          {:else if !played}
             <span class="poster" aria-hidden="true">
               <img use:thumbnailFallback src={playing.thumbnail} alt="" decoding="async" />
               <button type="button" class="poster-play" tabindex="-1" disabled={!player} onclick={togglePlay}>
@@ -735,7 +787,7 @@ const bodySwipe = {
           {#if openMenu}
             <button type="button" class="menu-scrim" aria-label="メニューを閉じる" onclick={() => (openMenu = null)}></button>
           {/if}
-          <div class="actions">
+          <div class="actions" class:with-pip={pipSupported}>
             <a class="open" href={playing.url} target="_blank" rel="noopener noreferrer" onclick={(e) => openInYoutube(e.currentTarget)}>
               <svg class="yt" viewBox="0 0 28 20" aria-hidden="true">
                 <path class="yt-bg" d="M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9z" />
@@ -743,6 +795,11 @@ const bodySwipe = {
               </svg>
               YouTube で開く
             </a>
+            {#if pipSupported}
+              <button type="button" class="control skip" aria-label="ピクチャ・イン・ピクチャ" aria-pressed={pip?.id === playing.youtubeId} disabled={!player} onclick={() => (pip?.id === playing?.youtubeId ? pip?.close() : startPip())}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" /><rect x="12" y="11.5" width="7" height="5.5" rx="1" class="fill" /></svg>
+              </button>
+            {/if}
             <div class="more">
               <button type="button" class="control skip" aria-label="その他" aria-haspopup="menu" aria-expanded={openMenu === "more"} onclick={() => toggleMenu("more")}>
                 <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="18.5" cy="12" r="2" /></svg>
@@ -1442,6 +1499,34 @@ const bodySwipe = {
     fill: #fff;
   }
 
+  /* 小窓で流している間に、プレイヤーを覆う面 */
+  .pip-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: rgb(0 0 0 / 0.75);
+    color: #fff;
+    font: 600 0.95rem system-ui, sans-serif;
+    text-align: center;
+  }
+
+  .pip-cover > svg {
+    width: 3rem;
+    height: 3rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .fill {
+    fill: currentColor;
+  }
+
   /* サムネイルを出している間は、プレイヤーの黒い下地が余白から透けないよう隠す（タップは通る） */
   iframe.hidden {
     opacity: 0;
@@ -1742,6 +1827,11 @@ const bodySwipe = {
 
   .open:active {
     transform: scale(0.97);
+  }
+
+  /* ピクチャ・イン・ピクチャのボタンがあるときは、「YouTube で開く」を 3 列ぶんにする */
+  .actions.with-pip .open {
+    grid-column: span 3;
   }
 
   /* 概要欄。一段明るい角丸の面に入れて、タイトルまわりと切り分ける（iOS の設定画面のグループと同じ作り）。
