@@ -13,7 +13,7 @@
     "check": "biome format . && biome lint . && tsc --noEmit && bun test"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "1.7.27",
+    "@better-auth/oauth-provider": "1.7.30",
     "@better-auth/passkey": "1.7.27",
     "@cfworker/json-schema": "^4.1.8",
     "@modelcontextprotocol/sdk": "1.32.2",
