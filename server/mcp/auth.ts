@@ -41,14 +41,18 @@ export const parseBearer = (header: string | null | undefined) => {
 export const newAccessTokenVerifier =
   (origin: string, getJwks: () => Promise<Jwks>) =>
   async (token: string): Promise<McpPrincipal | null> => {
-    const jwks = await getJwks().catch(() => null);
-    if (jwks === null) return null;
-    const r = await verifyJwt(token, jwks, {
-      issuer: oauthIssuer(origin),
-      audience: mcpResource(origin),
-      typ: "at+jwt",
-      requiredClaims: ["exp", "sub"],
-    });
+    // JWKS が取れない・形が違う（keys がないなど）ときの例外も, 検証できなかったものとして 401 にする
+    const r = await getJwks()
+      .then((jwks) =>
+        verifyJwt(token, jwks, {
+          issuer: oauthIssuer(origin),
+          audience: mcpResource(origin),
+          typ: "at+jwt",
+          requiredClaims: ["exp", "sub"],
+        }),
+      )
+      .catch(() => null);
+    if (r === null) return null;
     return (
       match(r)
         .ok(({ payload }) => toPrincipal(payload))

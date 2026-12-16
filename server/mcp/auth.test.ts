@@ -101,6 +101,14 @@ describe("newAccessTokenVerifier", () => {
     expect(await verify(await make())).toBeNull();
   });
 
+  test.each([
+    ["取得に失敗する", () => Promise.reject(new Error("db"))],
+    ["keys がない", () => Promise.resolve({} as Jwks)],
+  ])("JWKS が %s なら, 例外にせず拒否する", async (_, getJwks) => {
+    const token = await sign();
+    expect(await newAccessTokenVerifier(ORIGIN, getJwks)(token)).toBeNull();
+  });
+
   test("JWT でない文字列は拒否する", async () => {
     expect(await verify("not-a-jwt")).toBeNull();
   });
