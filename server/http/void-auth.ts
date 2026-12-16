@@ -1,13 +1,13 @@
 // Void がリクエストごとに作る better-auth のインスタンスを取り出す。
 // Void は公開の API でインスタンスを渡さないので、認証のミドルウェアが Context に置く "__voidAuth"（Void の内部）を読む。
 // Void を更新して取れなくなったら、ここで分かるように例外にする（/api/mcp と .well-known が 500 になる）
-import type { JSONWebKeySet } from "jose";
+import type { Jwks } from "@nw-union/nw-utils/lib/jwt";
 
 type VoidAuth = {
   handler: (request: Request) => Promise<Response>;
   api: {
     // jwt プラグイン（auth.ts）: アクセストークンの検証に使う公開鍵
-    getJwks: () => Promise<JSONWebKeySet>;
+    getJwks: () => Promise<Jwks>;
     // oauth-provider（auth.ts）: /.well-known/oauth-authorization-server の中身
     getOAuthServerConfig: (...args: unknown[]) => unknown;
     // oauth-provider（auth.ts）: 同意画面に出すクライアントの名前など（自己申告）
