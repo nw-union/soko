@@ -46,8 +46,6 @@ NWU の創作を「置く」場所
 
 ローカルで手元の id とつなぐ: soko を `http://127.0.0.1:5174` で起動し（`bunx vp dev --host 127.0.0.1 --port 5174`）、id で `bun scripts/register-client.mjs soko` を実行して、`.env` に上の 4 つを入れる。id の better-auth は web のクライアントに http の戻り先を許さないので、id の `auth.ts` の `oauthProvider` に `allowInsecureRedirectUri` が要る。
 
-better-auth の古いテーブル（`user`・`session`・`passkey`・`oauth*` など）と `invites` は、id に写し終えるまで残している（次の片付けで消す）。
-
 <br />
 
 ## 🎫 Event Storming
