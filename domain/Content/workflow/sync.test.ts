@@ -5,7 +5,7 @@ import {
   okAsync,
   unwrap,
   unwrapErr,
-} from "../../../lib/rslt-test.ts";
+} from "@nw-union/nw-utils/lib/rslt/testing";
 import { newDatabaseError } from "../../shared/error.ts";
 import type { ContentRepositoryPort, YoutubePort } from "../port.ts";
 import type {

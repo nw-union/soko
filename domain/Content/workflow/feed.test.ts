@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { isErr } from "@nw-union/nw-utils/lib/rslt";
-import { okAsync, unwrap, unwrapErr } from "../../../lib/rslt-test.ts";
+import {
+  okAsync,
+  unwrap,
+  unwrapErr,
+} from "@nw-union/nw-utils/lib/rslt/testing";
 import type { RandomPort } from "../../shared/port.ts";
 import { mustUserId } from "../../shared/vo.test.ts";
 import type { VideoItemDto } from "../api.ts";

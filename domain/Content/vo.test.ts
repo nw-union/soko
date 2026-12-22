@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { unwrap, unwrapErr } from "../../lib/rslt-test.ts";
+import { unwrap, unwrapErr } from "@nw-union/nw-utils/lib/rslt/testing";
 import { newPlaylistId, newPlaylistRowId } from "./vo.ts";
 
 describe("newPlaylistId", () => {

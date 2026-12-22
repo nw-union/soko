@@ -1,6 +1,6 @@
 // メンバー集約の Value Object
+import { bytesToBase64url } from "@nw-union/nw-utils/lib/url";
 import { type InferVo, v } from "@nw-union/nw-utils/lib/vo";
-import { bytesToBase64url } from "../../lib/base64url.ts";
 import { mustVo, newVo } from "../shared/vo.ts";
 
 /** セッション ID のバイト数 (256 ビット) */

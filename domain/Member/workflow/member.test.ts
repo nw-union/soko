@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { okAsync, unwrap, unwrapErr } from "../../../lib/rslt-test.ts";
+import {
+  okAsync,
+  unwrap,
+  unwrapErr,
+} from "@nw-union/nw-utils/lib/rslt/testing";
 import { newMemberWorkflow } from "./member.ts";
 
 const newFakes = (members: string[]) => {

@@ -16,7 +16,7 @@
 | `domain/shared/` | コンテキストをまたいで使うドメインの概念。`error.ts`（`AppError`。判別共用体で、エラーは例外ではなく `Result` で返す）・`vo.ts`・`port.ts`（`ClockPort`・`RandomPort`） |
 | `adapter/` | Port の実装（`drizzle/`・`id/`（NWU ID の OIDC のクライアント）・`crypto/`（`SESSION_SECRET` の暗号化）・`webpush/`・`youtube/`・`system.ts`）。SQL はここにだけ書く |
 | `server/` | Web 層とドメインをつなぐもの。直下に `container.ts`（Composition Root）。`process/`（コンテキストをつなぐ流れ: `policy.ts`（ポリシー）・`sync.ts`・`notify.ts`）・`http/`（HTTP の都合: `error.ts`（AppError → HTTP）・`session.ts`（`getMember`・`requireMember`）・`session-cookie.ts`）・`id/`（NWU ID でのログイン `oidc.ts`・JWKS・id からのイベント）・`mcp/`・`log/`（ロガー） |
-| `lib/` | どの層からも（ブラウザからも）使う、アプリに依存しない汎用の関数（`base64url.ts`・`youtube.ts`・`url.ts`。テストで Result を扱う `rslt-test.ts`）。フレームワークやアプリの層を import しない（Biome で禁止している） |
+| `lib/` | どの層からも（ブラウザからも）使う、アプリに依存しない汎用の関数（`youtube.ts`）。フレームワークやアプリの層を import しない（Biome で禁止している） |
 | `src/lib/` | ブラウザと UI のコードだけ。`components/`（Svelte のコンポーネント）・`client/`（ブラウザで動く処理: `push.ts`・`pwa.ts`・`youtube-player.ts`・`thumbnail.ts` など）・`styles/`（共通の CSS） |
 
 ### コンテキストの中身
@@ -74,11 +74,12 @@ usecase → workflow/* → api・converter・type・vo・port → shared → lib
 - 日時は `ClockPort`、乱数は `RandomPort` から受け取る（ドメインで `new Date()`・`Math.random()` を直接使わない）
 - ログは `server/log/log.ts` の `log()`（`@nw-union/nw-utils` の `Logger`）から出す。`console.*` を直接使わない。出力先と最小レベルは環境変数 `LOG_ADAPTER`（json / console）と `LOG_LEVEL`。DB・ストレージ・外部サービスのエラーは `logAppError`（`server/log/logger.ts`）で残し、画面には出さない
 - Result は `@nw-union/nw-utils/lib/rslt` を使う（neverthrow は使わない）。`ResultAsync` は `Promise<Result>` なので、つなぐときは `stepAsync`（値を変えない処理は `throughAsync`）、まとめるときは `sequence`・`sequenceAsync`・`collect`、Web 層で取り出すときは `server/http/error.ts` の `respond`・`valueOrThrow` を使う
+- http(s) の URL かの判定（`isHttpUrl`）と base64url の変換は `@nw-union/nw-utils/lib/url` を使う（ブラウザからも使える）
 - パターンマッチは `@nw-union/nw-utils/lib/match` の `match` を使う（ts-pattern は使わない）。Result の成功・失敗で分けるときも `isErr` の if ではなく `match(r).ok(...).err(...).exhaustive()` で書く
 - `@nw-union/nw-utils` のエラークラス（`AppError`・`ValidationError` など）はドメインのエラーには使わない。`domain/shared/error.ts` の判別共用体（`type`）で `match` の `.exhaustive()` を使うため。nw-utils のエラーを使うのは、ロガーに渡すときの `SystemError` だけ
 
 ### テスト
 
-- ワークフロー（`workflow/<名前>.ts`）・`converter.ts`・`vo.ts` には、実装と同じ場所に `*.test.ts` を書く（`bun test`）。ワークフローのテストには、Step（純粋な関数）のテストと、fake の Port を使った操作のテストの両方を置く。`usecase.ts` には、`…Usecase` の操作がそろっていることを確かめるテストを書く。Result の取り出しと fake の戻り値には `lib/rslt-test.ts` の `unwrap`・`unwrapErr`・`okAsync`・`errAsync` を使う
+- ワークフロー（`workflow/<名前>.ts`）・`converter.ts`・`vo.ts` には、実装と同じ場所に `*.test.ts` を書く（`bun test`）。ワークフローのテストには、Step（純粋な関数）のテストと、fake の Port を使った操作のテストの両方を置く。`usecase.ts` には、`…Usecase` の操作がそろっていることを確かめるテストを書く。Result の取り出しと fake の戻り値には `@nw-union/nw-utils/lib/rslt/testing` の `unwrap`・`unwrapErr`・`okAsync`・`errAsync` を使う
 - fake の Port では SQL・エイリアス・CLI からの読み込みの問題は見つからない。adapter を変えたら、`bun run build` と `bunx void db generate` も通ることを確かめる
 - `bun run check` で、フォーマット・lint・型チェック・テストをまとめて確かめる

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { isErr } from "@nw-union/nw-utils/lib/rslt";
-import { unwrap, unwrapErr } from "../../lib/rslt-test.ts";
+import { unwrap, unwrapErr } from "@nw-union/nw-utils/lib/rslt/testing";
 import { newUserId, newYoutubeId } from "./vo.ts";
 
 // 他のテストで、検証済みの VO を手早く作るためのもの
