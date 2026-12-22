@@ -6,7 +6,7 @@ import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validatio
 import type { McpPrincipal } from "./auth.ts";
 import { type McpToolDeps, toolsFor } from "./tools.ts";
 
-export const SERVER_INFO = { name: "soko", version: "1.0.0" };
+export const SERVER_INFO = { name: "soko", title: "Soko", version: "1.0.0" };
 
 /**
  * トークンのスコープで使えるツールだけを載せた MCP サーバーを作る
