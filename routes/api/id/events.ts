@@ -1,3 +1,4 @@
+import { match } from "@nw-union/nw-utils/lib/match";
 import { defineHandler } from "void";
 import {
   container,
@@ -9,7 +10,6 @@ import { forgetRemoteJwks, getRemoteJwks } from "../../../server/id/jwks.ts";
 import { log } from "../../../server/log/log.ts";
 import { logAppError } from "../../../server/log/logger.ts";
 import { onUserDeleted } from "../../../server/process/policy.ts";
-import { match } from "@nw-union/nw-utils/lib/match";
 
 // NWU ID からのイベントの受け口（SET の Push。RFC 8935）。いまは退会（user.deleted）だけ。
 // 何度届いても同じ結果になる（消すだけ）。2xx を返すまで、id が送り直す

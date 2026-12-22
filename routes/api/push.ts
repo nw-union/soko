@@ -1,7 +1,7 @@
 import { defineHandler } from "void";
-import { requireMember } from "../../server/http/session.ts";
 import { container } from "../../server/container.ts";
 import { respond } from "../../server/http/error.ts";
+import { requireMember } from "../../server/http/session.ts";
 
 // 新着動画のプッシュ通知の購読（端末ごと）。購読の作成はブラウザ（src/lib/client/push.ts）が行い、ここには結果を保存する
 

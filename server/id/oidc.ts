@@ -13,12 +13,12 @@ import {
   sessionCipher,
 } from "../container.ts";
 import { valueOrThrow } from "../http/error.ts";
+import { safeReturnTo } from "../http/session.ts";
 import {
   deleteSessionCookie,
   readSessionCookie,
   writeSessionCookie,
 } from "../http/session-cookie.ts";
-import { safeReturnTo } from "../http/session.ts";
 import { log } from "../log/log.ts";
 
 /** id に要求するスコープ。offline_access でリフレッシュトークンを受け取り、ページを開いたときに取り直す */

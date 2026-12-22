@@ -1,6 +1,6 @@
 // SESSION_SECRET での暗号化（JWE の dir + A256GCM）。
 // DB に置く id のトークン（adapter/drizzle/session.ts）と、セッションの Cookie（server/http/session-cookie.ts）に使う
-import { compactDecrypt, CompactEncrypt } from "jose";
+import { CompactEncrypt, compactDecrypt } from "jose";
 import { base64urlToBytes } from "../../lib/base64url.ts";
 
 /** SESSION_SECRET を鍵にする. 32 バイトの base64url でなければ null（ログインできない） */
