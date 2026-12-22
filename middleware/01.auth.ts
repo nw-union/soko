@@ -1,14 +1,23 @@
+// ログイン（NWU ID の OIDC）のミドルウェア。
+// 1. 書き込みのリクエスト（POST など）は、soko 自身の画面からのものだけを受け付ける（CSRF）
+// 2. セッションの Cookie を読んで、ログイン中のメンバーを Context に置く（server/http/session.ts の getMember）
+// 3. Cookie の値が古ければ（5 分）、ページを開いたときだけ id から取り直す（domain/Member/workflow/session.ts）
+// 4. アプリのページは、ログインしていなければ /auth/login（→ id）へ送る
 import { match } from "@nw-union/nw-utils/lib/match";
+import type { Context } from "hono";
 import { endTime, startTime } from "hono/timing";
 import { defineMiddleware } from "void";
-import { getUser } from "void/auth";
-import { env } from "void/env";
-import { container } from "../server/container.ts";
-import { valueOrThrow } from "../server/http/error.ts";
+import type { SessionDto } from "../domain/Member/api.ts";
+import { container, sessionCipher } from "../server/container.ts";
+import { loginUrl } from "../server/http/session.ts";
 import {
-  readPasskeyCookie,
-  writePasskeyCookie,
-} from "../server/http/passkey-cookie.ts";
+  deleteSessionCookie,
+  readSessionCookie,
+  writeSessionCookie,
+} from "../server/http/session-cookie.ts";
+import { idAccountUrl } from "../server/id/oidc.ts";
+import { log } from "../server/log/log.ts";
+import { logAppError } from "../server/log/logger.ts";
 
 declare module "void" {
   interface CloudContextVariables {
@@ -17,58 +26,107 @@ declare module "void" {
       auth: {
         user: { name: string; color: string; image: string | null } | null;
       };
+      // NWU ID のアカウントの画面（プロフィール・招待・パスキー・接続中のアプリ）
+      idAccountUrl: string;
     };
   }
 }
 
-export default defineMiddleware(async (c, next) => {
-  const user = getUser() as
-    | (ReturnType<typeof getUser> & { color?: string | null })
-    | null;
-  // 色と画像は、画面に出してよい値にしてから渡す（style・src に埋め込むため）
-  const displayUser = user
-    ? await container()
-        .memberUsecase.getDisplayUser({ user })
-        .then((r) =>
-          match(r)
-            .ok((u) => u)
-            .err(() => null)
-            .exhaustive(),
-        )
-    : null;
-  c.set("shared", { auth: { user: displayUser } });
+// ファイル（拡張子つき）や開発サーバーのモジュール（/pages/…、/src/…、/@vite/… など）
+const isFile = (path: string) =>
+  /\.[a-z0-9]+$/i.test(path) ||
+  /^\/(@|pages\/|src\/|node_modules\/|__void)/.test(path);
 
-  // アプリのページはログイン必須。ページごとに loader で確認しなくてよいようにここで止める。
-  // ログイン前でも開ける画面と API は除く
+// ログインしなくても開ける（ログインの入口・API・メタデータ・ファイル）
+const isPublic = (path: string) =>
+  path.startsWith("/auth/") ||
+  path.startsWith("/api/") ||
+  // MCP のメタデータ（RFC 9728）。MCP のクライアントがログインなしで読む
+  path.startsWith("/.well-known/") ||
+  isFile(path);
+
+// 自分で確かめるので CSRF の確認をしないもの: /api/mcp（Bearer のトークンと Origin を確かめる）・/api/id/events（id のサーバーから。署名を確かめる）
+const skipsCsrf = (path: string) =>
+  path === "/api/mcp" || path === "/api/id/events";
+
+// soko 自身の画面からのリクエストか（Sec-Fetch-Site、なければ Origin で見る）
+const isSameOrigin = (c: Context) => {
+  const site = c.req.header("sec-fetch-site");
+  if (site) return site === "same-origin";
+  return c.req.header("origin") === new URL(c.req.url).origin;
+};
+
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+export default defineMiddleware(async (c, next) => {
   const path = c.req.path;
-  // ファイル（拡張子つき）や開発サーバーのモジュール（/pages/…、/src/…、/@vite/… など）も止めない。
-  // 止めるとログイン画面のスクリプトまで /login へのリダイレクトになり、画面が動かなくなる
-  const isFile =
-    /\.[a-z0-9]+$/i.test(path) ||
-    /^\/(@|pages\/|src\/|node_modules\/|__void)/.test(path);
-  const isPublic =
-    path === "/login" ||
-    path === "/welcome" ||
-    path.startsWith("/api/") ||
-    // OAuth・MCP のメタデータ（RFC 8414・RFC 9728）。MCP のクライアントがログインなしで読む
-    path.startsWith("/.well-known/") ||
-    isFile;
-  if (!isPublic && c.req.method === "GET") {
-    if (!user) return c.redirect("/login");
-    // パスキーがログインの唯一の手段。まだ作っていない（登録の途中の）人は、作るまで /welcome から出さない。
-    // 一度確かめたら Cookie に覚えておき、次からは DB に聞かない
-    if (!(await readPasskeyCookie(c, env.BETTER_AUTH_SECRET, user.id))) {
-      startTime(c, "passkey");
-      const { hasPasskey } = await valueOrThrow(
-        container().memberUsecase.hasPasskey({ userId: user.id }),
-      );
-      endTime(c, "passkey");
-      if (!hasPasskey) return c.redirect("/welcome");
-      await next();
-      // 応答ができてから付ける（ページの描画で作り直される応答にも残るように）
-      await writePasskeyCookie(c, env.BETTER_AUTH_SECRET, user.id);
-      return;
-    }
+  if (
+    !SAFE_METHODS.includes(c.req.method) &&
+    !skipsCsrf(path) &&
+    !isSameOrigin(c)
+  )
+    return c.json({ message: "Forbidden" }, 403);
+
+  const cipher = sessionCipher();
+  const now = Date.now();
+  let member: SessionDto | null = await readSessionCookie(c, cipher, now);
+  const isPage = c.req.method === "GET" && !isPublic(path);
+
+  // Cookie の値が古い: ページを開いたときだけ id から取り直す（API は古いまま受け付ける）
+  if (member && cipher && isPage && member.freshUntil <= now) {
+    startTime(c, "refresh");
+    const r = await container().memberUsecase.refreshSession({
+      sessionId: member.sessionId,
+      issuedAt: member.issuedAt,
+    });
+    endTime(c, "refresh");
+    const current: SessionDto = member;
+    member = await match(r)
+      .ok(async (evt): Promise<SessionDto | null> => {
+        switch (evt.type) {
+          case "Refreshed":
+          case "Reloaded":
+            await writeSessionCookie(c, cipher, evt.session, now);
+            return evt.session;
+          case "Busy":
+            return current;
+          case "Unavailable":
+            // id に届かない: 古い Cookie のまま通す（見るだけのサービスなので、止めるより使える方を取る）
+            logAppError(log(), evt.error);
+            return current;
+          case "Ended":
+            // 退会・id でのログアウト・期限切れ
+            deleteSessionCookie(c);
+            return null;
+        }
+      })
+      .err(async (e) => {
+        logAppError(log(), e);
+        return current;
+      })
+      .exhaustive();
+  }
+
+  c.set("member", member);
+  c.set("shared", {
+    idAccountUrl: idAccountUrl(),
+    auth: {
+      user: member
+        ? { name: member.name, color: member.color, image: member.image }
+        : null,
+    },
+  });
+
+  // アプリのページはログイン必須。ページごとに loader で確認しなくてよいようにここで止める
+  if (isPage && !member) {
+    const url = new URL(c.req.url);
+    return c.redirect(loginUrl(`${url.pathname}${url.search}`));
   }
   await next();
+  // ログイン中の応答は、ブラウザにも共有のキャッシュにも残さない（Void の認証が付けていたもの。ルートが自分で決めたものはそのまま）
+  if (member && !c.res.headers.has("Cache-Control")) {
+    // fetch の応答などはヘッダーを変えられないので、作り直してから付ける
+    c.res = new Response(c.res.body, c.res);
+    c.res.headers.set("Cache-Control", "no-store");
+  }
 });

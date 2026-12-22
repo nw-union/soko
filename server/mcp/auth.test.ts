@@ -3,6 +3,7 @@ import { type Jwk, type Jwks, signJwt } from "@nw-union/nw-utils/lib/jwt";
 import { newAccessTokenVerifier, parseBearer } from "./auth.ts";
 
 const ORIGIN = "https://soko.example";
+const ISSUER = "https://id.example/api/auth";
 const NOW = Math.floor(Date.now() / 1000);
 
 let privateKey: CryptoKey;
@@ -40,9 +41,9 @@ const sign = (
     {
       sub: "user1",
       azp: "client1",
-      scope: "videos:read watches:write offline_access openid",
+      scope: "soko:read soko:write offline_access openid",
       joined_at: "2026-01-01T00:00:00.000Z",
-      iss: opts.iss ?? `${ORIGIN}/api/auth`,
+      iss: opts.iss ?? ISSUER,
       aud: opts.aud ?? `${ORIGIN}/api/mcp`,
       iat: NOW,
       exp: opts.exp ?? NOW + 3600,
@@ -53,7 +54,7 @@ const sign = (
   );
 
 const verify = (token: string) =>
-  newAccessTokenVerifier(ORIGIN, async () => jwks)(token);
+  newAccessTokenVerifier(ORIGIN, ISSUER, async () => jwks)(token);
 
 describe("parseBearer", () => {
   test.each([
@@ -76,7 +77,7 @@ describe("newAccessTokenVerifier", () => {
       joinedAt: "2026-01-01T00:00:00.000Z",
       clientId: "client1",
       // offline_access・openid は MCP のスコープではないので落とす
-      scopes: ["videos:read", "watches:write"],
+      scopes: ["soko:read", "soko:write"],
     });
   });
 
@@ -106,7 +107,9 @@ describe("newAccessTokenVerifier", () => {
     ["keys がない", () => Promise.resolve({} as Jwks)],
   ])("JWKS が %s なら, 例外にせず拒否する", async (_, getJwks) => {
     const token = await sign();
-    expect(await newAccessTokenVerifier(ORIGIN, getJwks)(token)).toBeNull();
+    expect(
+      await newAccessTokenVerifier(ORIGIN, ISSUER, getJwks)(token),
+    ).toBeNull();
   });
 
   test("JWT でない文字列は拒否する", async () => {

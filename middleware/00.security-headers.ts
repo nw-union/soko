@@ -1,6 +1,9 @@
 import { secureHeaders } from "hono/secure-headers";
 import { defineMiddleware } from "void";
 
+// 本番の NWU ID（ログイン・アイコン画像）。CSP は本番だけなので、本番の値を書く
+const ID_ORIGIN = "https://id.nw-union.net";
+
 // すべての応答に付けるセキュリティヘッダー。01.auth.ts のリダイレクトにも付くよう、最初に動かす。
 // CSP は本番だけ。開発サーバー（Vite）はインラインのスクリプトや HMR の接続を使うので、付けると動かなくなる
 export default defineMiddleware(
@@ -12,7 +15,8 @@ export default defineMiddleware(
           scriptSrc: ["'self'", "https://www.youtube.com"],
           // Svelte が style 属性（--ring など）を使う
           styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", "data:", "https://i.ytimg.com"],
+          // アイコン画像は NWU ID（id.nw-union.net）が配る
+          imgSrc: ["'self'", "data:", "https://i.ytimg.com", ID_ORIGIN],
           fontSrc: ["'self'", "data:"],
           frameSrc: ["https://www.youtube-nocookie.com"],
           connectSrc: ["'self'"],
@@ -20,7 +24,8 @@ export default defineMiddleware(
           manifestSrc: ["'self'"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
-          formAction: ["'self'"],
+          // ログアウトのフォーム（/auth/logout）は id のログアウトへリダイレクトする（form-action はリダイレクト先にも効く）
+          formAction: ["'self'", ID_ORIGIN],
           frameAncestors: ["'none'"],
         }
       : undefined,

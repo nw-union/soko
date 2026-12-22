@@ -12,3 +12,11 @@ export const purgeRateLimits = async (): Promise<void> => {
     .err((e) => logAppError(log(), e))
     .exhaustive();
 };
+
+/** 期限の切れたログインのセッションを消す. 失敗してもログに残すだけ（次の回に消える） */
+export const purgeExpiredSessions = async (): Promise<void> => {
+  match(await container().memberUsecase.purgeExpiredSessions())
+    .ok(() => undefined)
+    .err((e) => logAppError(log(), e))
+    .exhaustive();
+};

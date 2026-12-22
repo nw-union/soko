@@ -4,14 +4,14 @@
 import { stepAsync } from "@nw-union/nw-utils/lib/rslt";
 import { db } from "void/db";
 import { env } from "void/env";
-import { storage } from "void/storage";
-import { newConnectionRepository } from "../adapter/drizzle/connection.ts";
+import { newCipher, parseSessionSecret } from "../adapter/crypto/cipher.ts";
 import { newContentRepository } from "../adapter/drizzle/content.ts";
-import { newInviteRepository } from "../adapter/drizzle/invite.ts";
-import { newProfileRepository } from "../adapter/drizzle/profile.ts";
-import { newRateLimitRepository } from "../adapter/drizzle/rate-limit.ts";
+import { newMemberRepository } from "../adapter/drizzle/member.ts";
 import { newPushRepository } from "../adapter/drizzle/push.ts";
-import { newAvatarStorage } from "../adapter/r2/avatar.ts";
+import { newRateLimitRepository } from "../adapter/drizzle/rate-limit.ts";
+import { newSessionRepository } from "../adapter/drizzle/session.ts";
+import { type IdClientConfig, idIssuer } from "../adapter/id/client.ts";
+import { newIdProvider } from "../adapter/id/provider.ts";
 import { cryptoRandom, systemClock } from "../adapter/system.ts";
 import { webPushSender } from "../adapter/webpush/sender.ts";
 import { newYoutubeApi } from "../adapter/youtube/api.ts";
@@ -32,11 +32,37 @@ const vapidKeys = (): VapidKeys | null =>
       }
     : null;
 
+/** NWU ID の origin。未設定なら本番 */
+export const idOrigin = (): string =>
+  (env.ID_ORIGIN ?? "https://id.nw-union.net").replace(/\/+$/, "");
+
+/** id の OAuth の発行者（iss）。MCP のアクセストークンの iss・メタデータの authorization_servers */
+export const idOauthIssuer = (): string => idIssuer(idOrigin());
+
+/** id に登録した soko のクライアント。未設定ならログインできない */
+export const idClientConfig = (): IdClientConfig | null =>
+  env.ID_CLIENT_ID && env.ID_CLIENT_SECRET
+    ? {
+        origin: idOrigin(),
+        clientId: env.ID_CLIENT_ID,
+        clientSecret: env.ID_CLIENT_SECRET,
+      }
+    : null;
+
+/** SESSION_SECRET の暗号化。未設定（か形が違う）ならログインできない */
+export const sessionCipher = () => {
+  const key = parseSessionSecret(env.SESSION_SECRET);
+  return key ? newCipher(key) : null;
+};
+
+// 鍵がないときの暗号化. 使われたら例外にする（ログインの入口で先に止めている）
+const noCipher = {
+  encrypt: () => Promise.reject(new Error("SESSION_SECRET が未設定です")),
+  decrypt: () => Promise.reject(new Error("SESSION_SECRET が未設定です")),
+};
+
 export const container = () => {
   const contentRepository = newContentRepository(db);
-  const inviteRepository = newInviteRepository(db);
-  const profileRepository = newProfileRepository(db);
-  const avatarStorage = newAvatarStorage(storage);
   const rateLimit = newRateLimitRepository(db);
   const vapid = vapidKeys();
   // コンテンツ集約: 動画の自動取得・プレイリストの登録・視聴記録と、ホーム・バッジの本数・プレイリストの一覧。
@@ -48,12 +74,11 @@ export const container = () => {
   );
   return {
     contentUsecase,
-    // メンバー集約: 招待（Invite）と、プロフィール・ログイン（Profile）、外部のアプリ（MCP のクライアント）への許可
+    // メンバー集約: ログインのセッション（NWU ID の OIDC）と, soko を使ったことのあるメンバー
     memberUsecase: newMemberUsecase(
-      inviteRepository,
-      profileRepository,
-      avatarStorage,
-      newConnectionRepository(db),
+      newSessionRepository(db, sessionCipher() ?? noCipher),
+      newMemberRepository(db),
+      newIdProvider(idClientConfig()),
       systemClock,
       cryptoRandom,
     ),

@@ -1,10 +1,10 @@
 // /api/mcp と .well-known の HTTP の決まりごと（ヘッダー・401 のチャレンジ・メタデータ）
-import { MCP_PATH, mcpResource, OAUTH_SCOPES, oauthIssuer } from "./scope.ts";
+import { MCP_PATH, mcpResource, OAUTH_SCOPES } from "./scope.ts";
 
 /** リクエストの本文の上限（JSON-RPC 1 件には十分） */
 export const MAX_BODY_BYTES = 64 * 1024;
 
-/** MCP の応答に付けるヘッダー. キャッシュさせない（Void が自動で付けるのは Cookie のセッションがあるときだけ） */
+/** MCP の応答に付けるヘッダー. キャッシュさせない */
 export const mcpHeaders = (
   extra: Record<string, string> = {},
 ): Record<string, string> => ({ "Cache-Control": "no-store", ...extra });
@@ -15,7 +15,7 @@ export const protectedResourceMetadataUrl = (origin: string) =>
 
 /**
  * 401 の WWW-Authenticate. クライアントはここからメタデータをたどって認可の流れに入る.
- * スコープは, 要求してほしいもの（書き込みは同意画面で既定でオフにする）
+ * スコープは, 要求してほしいもの（書き込みは id の同意画面で既定でオフにする）
  */
 export const bearerChallenge = (origin: string, invalid: boolean) =>
   [
@@ -24,10 +24,12 @@ export const bearerChallenge = (origin: string, invalid: boolean) =>
     ...(invalid ? ['error="invalid_token"'] : []),
   ].join(", ");
 
-/** RFC 9728 の Protected Resource Metadata */
-export const protectedResourceMetadata = (origin: string) => ({
+/**
+ * RFC 9728 の Protected Resource Metadata. 認可サーバーは NWU ID（issuer は <ID_ORIGIN>/api/auth）
+ */
+export const protectedResourceMetadata = (origin: string, issuer: string) => ({
   resource: mcpResource(origin),
-  authorization_servers: [oauthIssuer(origin)],
+  authorization_servers: [issuer],
   scopes_supported: OAUTH_SCOPES,
   bearer_methods_supported: ["header"],
   resource_name: "soko",

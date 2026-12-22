@@ -26,6 +26,30 @@ NWU の創作を「置く」場所
 
 <br />
 
+## 🔑 ログイン
+
+ログインは **NWU ID**（https://id.nw-union.net）の OIDC。soko は自前のアカウント・パスキー・招待を持たない（プロフィール・招待・パスキー・接続中のアプリは、id のアカウントの画面 `https://id.nw-union.net/#account` で扱う）。
+
+- 未ログインでページを開くと `/auth/login` → id の認可 → `/auth/callback`（`server/id/oidc.ts`。oauth4webapi で PKCE・state・nonce・ID トークンを確かめる）
+- id のリフレッシュトークンと ID トークンは `sessions` に `SESSION_SECRET` で暗号化して置く。Cookie（`__Host-soko_session`）には、セッション ID と表示用の値（名前・色・アイコン・登録日）を暗号化して入れる
+- ふだんのリクエストは Cookie の復号だけ。Cookie が 5 分より古ければ、ページを開いたときにだけ id から取り直す（名前の変更・id でのログアウト・退会が、最大 5 分遅れて伝わる）
+- ログアウト（`POST /auth/logout`）は、soko のセッションを消して id のログアウト（RP-Initiated Logout）へ送る
+- 書き込みのリクエスト（POST など）は、soko 自身の画面からのものだけを受け付ける（`middleware/01.auth.ts`。`/api/mcp`・`/api/id/events` は自分で確かめる）
+- 退会: id が `POST /api/id/events` に SET（`user.deleted`）を送る。id のイベント用の JWKS で確かめ、その人のデータを消す
+- MCP（`/api/mcp`）のアクセストークンも id が出す（`iss = https://id.nw-union.net/api/auth`・`aud = https://soko.nw-union.net/api/mcp`・スコープ `soko:read` / `soko:write` / `soko:admin`）。soko は id の JWKS で確かめるだけ。soko を一度も開いていない人（`members` にいない人）は使えない
+
+| 環境変数 | 内容 |
+| :-- | :-- |
+| `ID_ORIGIN` | id の origin。未設定なら `https://id.nw-union.net`（ローカルで手元の id とつなぐときは `http://localhost:5173`） |
+| `ID_CLIENT_ID`・`ID_CLIENT_SECRET` | id に登録した soko のクライアント（id の `bun scripts/register-client.mjs soko --remote` が作る） |
+| `SESSION_SECRET` | 暗号化の鍵（`bun scripts/generate-session-secret.mjs \| bunx void secret put SESSION_SECRET`） |
+
+ローカルで手元の id とつなぐ: soko を `http://127.0.0.1:5174` で起動し（`bunx vp dev --host 127.0.0.1 --port 5174`）、id で `bun scripts/register-client.mjs soko` を実行して、`.env` に上の 4 つを入れる。id の better-auth は web のクライアントに http の戻り先を許さないので、id の `auth.ts` の `oauthProvider` に `allowInsecureRedirectUri` が要る。
+
+better-auth の古いテーブル（`user`・`session`・`passkey`・`oauth*` など）と `invites` は、id に写し終えるまで残している（次の片付けで消す）。
+
+<br />
+
 ## 🎫 Event Storming
 
 ![Event Storming](./event_storming.drawio.svg)
@@ -34,37 +58,21 @@ NWU の創作を「置く」場所
 
 ## 🔄 Usecase
 
-Web 層（`pages/`・`routes/`・`middleware/`・`crons/`・`auth.ts`）は、`domain/<Context>/api.ts` に定義した `…Usecase` だけを呼ぶ。コンテキスト（イベストの集約）は Content・Member・Notification の 3 つで、それぞれ 1 つの `…Usecase` を持ち、`container()` の `contentUsecase`・`memberUsecase`・`notificationUsecase` から呼ぶ。`…Usecase` の操作は 2 種類に分かれる。
+Web 層（`pages/`・`routes/`・`middleware/`・`crons/`）は、`domain/<Context>/api.ts` に定義した `…Usecase` だけを呼ぶ。コンテキスト（イベストの集約）は Content・Member・Notification の 3 つで、それぞれ 1 つの `…Usecase` を持ち、`container()` の `contentUsecase`・`memberUsecase`・`notificationUsecase` から呼ぶ。`…Usecase` の操作は 2 種類に分かれる。
 
-- **コマンド**（表の WF）: 状態を変える。イベストの「〜する」。実装は `domain/<Context>/workflow/` のワークフローのファイル。全 20 本
-- **Query**（表の Qry）: 読むだけ（Read Model）。戻り値は `…View` / `…Dto`。コマンドと同じワークフローのファイルに置く。全 9 本
+- **コマンド**（表の WF）: 状態を変える。イベストの「〜する」。実装は `domain/<Context>/workflow/` のワークフローのファイル。全 14 本
+- **Query**（表の Qry）: 読むだけ（Read Model）。戻り値は `…View` / `…Dto`。コマンドと同じワークフローのファイルに置く。全 7 本
 
-better-auth の手前のチェック（`validate〜`・`checkPasskeyDeletion`）と登録の入口の `checkInvite` は、書き込みの前提を確かめるコマンドの一部なのでコマンドに置く。
-
-### Member / Invite（招待）
+### Member（ログインのセッション・メンバー）
 
 | 種類 | 名前 | 内容 |
 | :-- | :-- | :-- |
-| WF | `issueInvite` | 招待を発行する。上限なら ConflictError。トークンはここで 1 回だけ返す |
-| WF | `revokeInvite` | 未使用の招待を取り消す（枠が戻る）。使用済み・他人の招待・存在しない ID は何もしない |
-| WF | `checkInvite` | 登録の入口。トークンが今使えるか確かめ、正規化したトークンを返す |
-| WF | `claimInvite` | 登録（ユーザー作成）の直前に招待を使用済みにする。同時に使っても成功は 1 回だけ |
-| WF | `linkInvitedUser` | 登録の直後に、使用済みにした招待へ作られたユーザーを結び付ける |
-| Qry | `listInvites` | 自分が発行した招待の一覧と、あと何回発行できるか |
-
-### Member / Profile（プロフィール）
-
-| 種類 | 名前 | 内容 |
-| :-- | :-- | :-- |
-| WF | `validateProfileUpdate` | プロフィール更新の入力を確かめる。名前は前後の空白を除く |
-| WF | `validateSignUp` | 登録の入力を確かめる。メールは使い捨てのものだけ |
-| WF | `changeAvatar` | アイコン画像を差し替える。古い画像は消す（消せなくても成功） |
-| WF | `removeAvatar` | アイコン画像を外して、頭文字の表示に戻す |
-| WF | `cleanupDeletedUser` | 退会後の後始末（画像・未使用の招待・通知の購読・視聴記録） |
-| WF | `checkPasskeyDeletion` | パスキーを削除してよいか確かめる。ログインし直した直後でなければ Forbidden、最後の 1 つなら ValidationError |
-| Qry | `getDisplayUser` | 画面に出すユーザー（表示に必要な最小限） |
-| Qry | `hasPasskey` | パスキーを作ったか。未作成なら /welcome から出さない |
-| Qry | `getAvatarFile` | アイコン画像のファイル（配信用）。キーの形が違うか画像がなければ NotFoundError |
+| WF | `startSession` | id から受け取ったトークンでセッションを作り、メンバー（`members`）に入れる |
+| WF | `refreshSession` | Cookie が古くなったら（5 分）、ページを開いたときに id から取り直す。ほかのタブが取り直し中・済みなら id に聞かない。id が断ったらログアウト |
+| WF | `endSession` | セッションを消し、id のログアウトに渡す ID トークンを返す |
+| WF | `purgeExpiredSessions` | 期限の切れたセッションを消す（全件の同期の cron） |
+| WF | `removeMember` | 退会（id からの `user.deleted`）で、セッション・メンバー・通知の購読・視聴記録を消す |
+| Qry | `getMemberStatus` | メンバーがいるか。MCP のトークンで、退会した人を止める |
 
 ### Content（動画の同期・ホーム・視聴記録）
 

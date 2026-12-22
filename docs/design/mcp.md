@@ -4,6 +4,8 @@
 - 作成: 2026-11-17 / 更新: 2026-11-18（決定事項と実装を反映。懸念点を 9 章にまとめた）
 - 対象: `soko`（Void / Cloudflare Workers / better-auth 1.7.11 / D1）
 
+> **2026-12-22 に変えた**: 認可サーバー（トークンの発行・DCR・同意画面・接続中のアプリ）は NWU ID（https://id.nw-union.net）に移った。設計は id の `docs/design/split-from-soko.md` の 4.5。soko に残るのは `/api/mcp` と `/.well-known/oauth-protected-resource`（`authorization_servers` は id）だけで、アクセストークンは id の JWKS で確かめる（`iss = https://id.nw-union.net/api/auth`）。スコープは `soko:read`（読む）・`soko:write`（自分の視聴記録）・`soko:admin`（全員に影響する操作）に変えた。下の認可サーバー・同意画面・`auth.ts`・`server/http/void-auth.ts`・`server/mcp/redirect.ts` の話と、スコープの名前（`videos:read` など）は当時の記録。
+
 ## 0. 結論
 
 **作れる。** soko はすでに「Web 層は `…Usecase` だけを呼ぶ」形になっているので、MCP は `routes/` と同じ **Web 層の新しい入口を 1 つ足すだけ** で、ドメインには手を入れずに済む。

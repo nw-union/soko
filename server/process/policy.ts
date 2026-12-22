@@ -1,7 +1,10 @@
 // ポリシー（イベストの紫の付箋）: イベントを受けて、次のコマンドを起動する。
 // ドメインのコンテキスト同士は互いを知らないので、イベントとコマンドのつなぎはここ（Web 層の手前）で行う。
 // 副作用（実際に通知を送る処理）は引数で受け取る。container に依存しないので、bun test で確かめられる
+import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";
 import type { AllSyncedEvt, NewSyncedEvt } from "../../domain/Content/api.ts";
+import type { MemberUsecase } from "../../domain/Member/api.ts";
+import type { AppError } from "../../domain/shared/error.ts";
 
 /**
  * 新規追加動画があった場合 → Push 通知する
@@ -17,3 +20,13 @@ export const onVideosSynced = async (
   if (evt.type !== "Synced" || evt.addedVideoIds.length === 0) return;
   await notify();
 };
+
+/**
+ * id で退会した（user.deleted が届いた）→ soko のメンバーのデータを消す
+ *
+ * セッション・メンバー・通知の購読・視聴記録. その人の Cookie は, 次の取り直し（最大 5 分後）で使えなくなる
+ */
+export const onUserDeleted = (
+  userId: string,
+  member: Pick<MemberUsecase, "removeMember">,
+): ResultAsync<void, AppError> => member.removeMember({ userId });
