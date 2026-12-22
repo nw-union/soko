@@ -35,6 +35,7 @@ NWU の創作を「置く」場所
 - ふだんのリクエストは Cookie の復号だけ。Cookie が 5 分より古ければ、ページを開いたときにだけ id から取り直す（名前の変更・id でのログアウト・退会が、最大 5 分遅れて伝わる）
 - ログアウト（`POST /auth/logout`）は、soko のセッションを消して id のログアウト（RP-Initiated Logout）へ送る
 - 書き込みのリクエスト（POST など）は、soko 自身の画面からのものだけを受け付ける（`middleware/01.auth.ts`。`/api/mcp`・`/api/id/events` は自分で確かめる）
+- iOS アプリ（[soko-app](https://github.com/nw-union/soko-app)）: アプリが `/app/authorize?code_challenge=…&state=…` をシステムのブラウザで開き、ログインが済むと `net.nw-union.soko://auth?code=…&state=…` に戻る。アプリは `POST /api/app/session` でコード（60 秒・PKCE）を同じ Cookie に換える。ホームは `GET /api/app/home`、ほかは Web と同じ API を使う（`server/http/app-code.ts`）
 - 退会: id が `POST /api/id/events` に SET（`user.deleted`）を送る。id のイベント用の JWKS で確かめ、その人のデータを消す
 - MCP（`/api/mcp`）のアクセストークンも id が出す（`iss = https://id.nw-union.net/api/auth`・`aud = https://soko.nw-union.net/api/mcp`・スコープ `soko:read` / `soko:write` / `soko:admin`）。soko は id の JWKS で確かめるだけ。soko を一度も開いていない人（`members` にいない人）は使えない
 
