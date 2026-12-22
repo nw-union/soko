@@ -1,5 +1,4 @@
-import { type InferVo, v } from "@nw-union/nw-utils/lib/vo";
-import { check, newVo } from "../shared/vo.ts";
+import { type InferVo, newVo, v } from "@nw-union/nw-utils/lib/vo";
 
 // 送れる先は, ブラウザのプッシュサービスだけにする. 購読はユーザーが送ってくるので,
 // 任意の URL にサーバーから POST させないように
@@ -31,7 +30,7 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
  */
 export const newPushEndpoint = newVo(
   "PushEndpoint",
-  v.chain(v.string, v.maxLength(1024), check(isPushEndpoint)),
+  v.chain(v.string, v.maxLength(1024), v.check(isPushEndpoint)),
 );
 export type PushEndpoint = InferVo<typeof newPushEndpoint>;
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Logger } from "@nw-union/nw-utils";
 import { errAsync, okAsync } from "@nw-union/nw-utils/lib/rslt/testing";
-import { newDatabaseError } from "../../domain/shared/error.ts";
+import { DatabaseError } from "../../domain/shared/error.ts";
 import type { RateLimitPort } from "../../domain/shared/port.ts";
 import {
   formatRetryAfter,
@@ -19,7 +19,7 @@ const newFakes = (fail = false) => {
   const errors: string[] = [];
   const port: RateLimitPort = {
     hit: (key, windowStart) => {
-      if (fail) return errAsync(newDatabaseError("upsert failed"));
+      if (fail) return errAsync(new DatabaseError("upsert failed"));
       const cur = counts.get(key);
       const count = cur && cur.windowStart === windowStart ? cur.count + 1 : 1;
       counts.set(key, { windowStart, count });

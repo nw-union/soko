@@ -20,7 +20,7 @@ export const newLogger = (adapter?: string, level?: string): Logger => {
  * nw-utils のロガーは nw-utils のエラーを受け取るので, システム起因の SystemError にして, 元の例外のスタックを付ける
  */
 export const logAppError = (log: Logger, e: AppError) => {
-  const cause = "cause" in e ? e.cause : undefined;
+  const { cause } = e;
   log.error(
     `${e.type}: ${e.message}`,
     new SystemError(

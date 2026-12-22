@@ -4,7 +4,7 @@ import { rslt } from "@nw-union/nw-utils/lib/rslt";
 import * as oauth from "oauth4webapi";
 import type { IdProviderPort } from "../../domain/Member/port.ts";
 import type { RefreshResult } from "../../domain/Member/type.ts";
-import { newExternalError } from "../../domain/shared/error.ts";
+import { ExternalError } from "../../domain/shared/error.ts";
 import { type IdClientConfig, newIdClient, toIdTokens } from "./client.ts";
 
 export const newIdProvider = (cfg: IdClientConfig | null): IdProviderPort => ({
@@ -33,6 +33,6 @@ export const newIdProvider = (cfg: IdClientConfig | null): IdProviderPort => ({
           throw e;
         }
       },
-      (e) => newExternalError("id からトークンを取り直せませんでした", e),
+      (e) => new ExternalError("id からトークンを取り直せませんでした", e),
     ),
 });

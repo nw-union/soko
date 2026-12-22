@@ -67,7 +67,7 @@ usecase → workflow/* → api・converter・type・vo・port → shared → lib
   - 相対 import に必ず `.ts` を付ける（拡張子なしは解決できない。Biome で強制している）
   - `@schema` などの Vite のエイリアスを使わない。`db/schema.ts` は相対パスで読む（Biome で禁止している）
   - 型だけの import は `import type` にし、enum など型を消すだけで動かない構文を使わない（`verbatimModuleSyntax`・`erasableSyntaxOnly`）
-- 入力の検証（VO のスキーマ）は `@nw-union/nw-utils/lib/vo` のパーサー（`v.chain(v.string, ...)`）で書き、`domain/shared/vo.ts` の `newVo("型名", schema)`・`newVoOrNone` で VO を作る関数にする。VO の型は `InferVo<typeof newXxx>` で取り出す。lib/vo にないもの（`check`・`trim`・`safeInteger`・`toNumber`）と、内部で作った値を VO にする `mustVo` は `domain/shared/vo.ts` にある（lib/vo の `newVo` と `lib/valibot` の `newType` は nw-utils のエラーを返すので使わない）。文字数の上限は、ユーザーが入力するものはコードポイントで数える（`v.maxLength` は UTF-16 の長さで数える）
+- 入力の検証（VO のスキーマ）は `@nw-union/nw-utils/lib/vo` のパーサー（`v.chain(v.string, ...)`）で書き、同じ lib/vo の `newVo("型名", schema)` で VO を作る関数にする（空文字を null にするなら `v.emptyAsNull(schema)`、エラーの表示名を変えるなら `rslt.mapErr(withName("名前"))`）。VO の型は `InferVo<typeof newXxx>` で取り出す。決まった形にないものは `v.check(関数)` で判定する。内部で作った値を VO にする `mustVo` は `domain/shared/vo.ts` にある。文字数の上限は、ユーザーが入力するものはコードポイントで数える（`v.maxLength` は UTF-16 の長さで数える）
 - ブラウザからも使う関数は、アプリに依存しないものなら `lib/` に置く。アプリの決まりごと（名前の上限など）でブラウザからも使うものは、いまは `domain/Member/rule.ts` に置いている（lib/vo・VO・`shared/error.ts` を import しない。Biome で禁止している）。VO を import すると、スキーマや Result（`@nw-union/nw-utils/lib/rslt`）などがクライアントのバンドルに入る
 - 確認と書き込みを 1 文で行う必要がある操作（取り直し中の印を付ける、通知済みにする、など）は、Port の 1 メソッドにして、その契約をコメントに書く
 - drizzle の `db.batch` は `db.run(sql)` を受け付けない。複数の文は 1 つずつ実行する
@@ -76,7 +76,7 @@ usecase → workflow/* → api・converter・type・vo・port → shared → lib
 - Result は `@nw-union/nw-utils/lib/rslt` を使う（neverthrow は使わない）。`ResultAsync` は `Promise<Result>` なので、つなぐときは `stepAsync`（値を変えない処理は `throughAsync`）、まとめるときは `sequence`・`sequenceAsync`・`collect`、Web 層で取り出すときは `server/http/error.ts` の `respond`・`valueOrThrow` を使う
 - http(s) の URL かの判定（`isHttpUrl`）と base64url の変換は `@nw-union/nw-utils/lib/url` を使う（ブラウザからも使える）
 - パターンマッチは `@nw-union/nw-utils/lib/match` の `match` を使う（ts-pattern は使わない）。Result の成功・失敗で分けるときも `isErr` の if ではなく `match(r).ok(...).err(...).exhaustive()` で書く
-- `@nw-union/nw-utils` のエラークラス（`AppError`・`ValidationError` など）はドメインのエラーには使わない。`domain/shared/error.ts` の判別共用体（`type`）で `match` の `.exhaustive()` を使うため。nw-utils のエラーを使うのは、ロガーに渡すときの `SystemError` だけ
+- ドメインのエラーは `domain/shared/error.ts` の `AppError`（`type` で分ける判別共用体）を使い、`match` の `.exhaustive()` で分岐する。`ValidationError`・`NotFoundError` は `@nw-union/nw-utils/lib/err` のもの、ほかは `BaseError` を継承したクラス。自分で作る `ValidationError` の message は、そのまま画面に出してよい文言にする（画面と MCP には `validationMessage` で出す）。`@nw-union/nw-utils`（ルート）の `code` で分ける旧エラークラスは、ロガーに渡すときの `SystemError` だけに使う
 
 ### テスト
 

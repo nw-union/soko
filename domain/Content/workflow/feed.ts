@@ -9,11 +9,7 @@ import {
   stepAsync,
 } from "@nw-union/nw-utils/lib/rslt";
 import { isYoutubeId } from "../../../lib/youtube.ts";
-import {
-  newNotFoundError,
-  newValidationErrorWithMessage,
-  type ValidationError,
-} from "../../shared/error.ts";
+import { NotFoundError, ValidationError } from "../../shared/error.ts";
 import type { RandomPort } from "../../shared/port.ts";
 import { newUserId, newYoutubeId, type YoutubeId } from "../../shared/vo.ts";
 import type {
@@ -60,13 +56,8 @@ export const validateWatchedVideo = (
   youtubeId: unknown,
 ): Result<YoutubeId, ValidationError> =>
   rslt.pipe(
-    newYoutubeId(youtubeId, "youtubeId"),
-    rslt.mapErr(() =>
-      newValidationErrorWithMessage(
-        "youtubeId",
-        "動画の指定が正しくありません",
-      ),
-    ),
+    newYoutubeId(youtubeId),
+    rslt.mapErr(() => new ValidationError("動画の指定が正しくありません")),
   );
 
 /**
@@ -77,9 +68,7 @@ export const validateJoinedAt = (
 ): Result<number, ValidationError> => {
   const ms = new Date(joinedAt).getTime();
   return Number.isNaN(ms)
-    ? err(
-        newValidationErrorWithMessage("joinedAt", "登録日時が正しくありません"),
-      )
+    ? err(new ValidationError("登録日時が正しくありません"))
     : ok(ms);
 };
 
@@ -309,7 +298,7 @@ export const newFeedWorkflow = (
         // Step 3. View に組み立てる. 登録されていない動画は NotFound
         (description) =>
           description === null
-            ? err(newNotFoundError("動画が見つかりません"))
+            ? err(new NotFoundError("動画が見つかりません"))
             : ok({ description }),
       ),
 

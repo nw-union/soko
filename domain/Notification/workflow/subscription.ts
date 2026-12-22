@@ -11,10 +11,7 @@ import {
   throughAsync,
 } from "@nw-union/nw-utils/lib/rslt";
 import { base64urlToBytes } from "@nw-union/nw-utils/lib/url";
-import {
-  newValidationErrorWithMessage,
-  type ValidationError,
-} from "../../shared/error.ts";
+import { ValidationError } from "../../shared/error.ts";
 import { newUserId, type UserId } from "../../shared/vo.ts";
 import type { NotificationUsecase } from "../api.ts";
 import type { PushRepositoryPort } from "../port.ts";
@@ -40,7 +37,7 @@ export const MAX_SUBSCRIPTIONS_PER_USER = 10;
 // Step: バリデーション (Cmd → ドメインの型)
 // ----------------------------------------------------------------------------
 const invalidSubscription = (): ValidationError =>
-  newValidationErrorWithMessage("subscription", "購読の内容が正しくありません");
+  new ValidationError("購読の内容が正しくありません");
 
 /**
  * 購読の鍵が, 送るときに暗号化できる形か (p256dh は P-256 の非圧縮の公開鍵 65 バイト, auth は 16 バイト).
@@ -112,7 +109,7 @@ export const validateEndpointToDelete = (
 ): Result<string, ValidationError> =>
   typeof endpoint === "string" && endpoint !== ""
     ? ok(endpoint)
-    : err(newValidationErrorWithMessage("endpoint", "endpoint がありません"));
+    : err(new ValidationError("endpoint がありません"));
 
 // ----------------------------------------------------------------------------
 // 実装

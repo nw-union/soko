@@ -6,7 +6,7 @@ import {
   unwrap,
   unwrapErr,
 } from "@nw-union/nw-utils/lib/rslt/testing";
-import { newDatabaseError } from "../../shared/error.ts";
+import { DatabaseError } from "../../shared/error.ts";
 import type { ContentRepositoryPort, YoutubePort } from "../port.ts";
 import type {
   FetchedVideo,
@@ -114,7 +114,7 @@ const newSyncFakes = (init: {
     fetchPlaylistVideoIds: (id) => okAsync(init.remote[id] ?? []),
     fetchPlaylistInfos: (ids) =>
       init.failInfos
-        ? errAsync(newDatabaseError("youtube down"))
+        ? errAsync(new DatabaseError("youtube down"))
         : okAsync(
             new Map(
               ids.flatMap((id) =>
@@ -470,7 +470,7 @@ describe("syncNew", () => {
 
     // Act:
     const actual = await newSyncWorkflow(
-      { ...repo, insertNewVideos: () => errAsync(newDatabaseError("boom")) },
+      { ...repo, insertNewVideos: () => errAsync(new DatabaseError("boom")) },
       youtube,
     ).syncNew();
 

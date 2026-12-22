@@ -1,6 +1,7 @@
 // ワークフロー: プレイリストの管理 (CreatePlaylist プレイリスト追加する・DeletePlaylist プレイリストを消す・プレイリストの一覧)
-import { err, ok, stepAsync } from "@nw-union/nw-utils/lib/rslt";
-import { newConflictError } from "../../shared/error.ts";
+import { err, ok, rslt, stepAsync } from "@nw-union/nw-utils/lib/rslt";
+import { withName } from "@nw-union/nw-utils/lib/vo";
+import { ConflictError } from "../../shared/error.ts";
 import type { ContentUsecase, CreatePlaylistEvt } from "../api.ts";
 import { convToPlaylistSettingDto } from "../converter.ts";
 import type { ContentRepositoryPort } from "../port.ts";
@@ -33,7 +34,8 @@ export const newPlaylistWorkflow = (
     stepAsync(
       ok(playlistId),
       // Step 1. バリデーション: string -> PlaylistId
-      (src) => newPlaylistId(src, "playlistId"),
+      (src) =>
+        rslt.pipe(newPlaylistId(src), rslt.mapErr(withName("playlistId"))),
       // Step 2. DB 保存 (同じ ID が既にあれば null)
       (id) => r.insertPlaylist(id),
       // Step 3. 既にあれば Conflict
@@ -42,7 +44,7 @@ export const newPlaylistWorkflow = (
           ? ok<CreatePlaylistEvt>({
               playlist: convToPlaylistSettingDto(list),
             })
-          : err(newConflictError("そのプレイリストは既に登録されています")),
+          : err(new ConflictError("そのプレイリストは既に登録されています")),
     ),
 
   /**
@@ -52,7 +54,8 @@ export const newPlaylistWorkflow = (
     stepAsync(
       ok(id),
       // Step 1. バリデーション: string (URL のパスのまま) -> PlaylistRowId
-      (src) => newPlaylistRowId(Number(src), "id"),
+      (src) =>
+        rslt.pipe(newPlaylistRowId(Number(src)), rslt.mapErr(withName("id"))),
       // Step 2. DB 削除
       (rowId) => r.deletePlaylist(rowId),
     ),

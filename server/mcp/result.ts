@@ -3,7 +3,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Logger } from "@nw-union/nw-utils";
 import { match, P } from "@nw-union/nw-utils/lib/match";
-import type { AppError } from "../../domain/shared/error.ts";
+import { type AppError, validationMessage } from "../../domain/shared/error.ts";
 import { logAppError } from "../log/logger.ts";
 
 export const INTERNAL_MESSAGE =
@@ -23,9 +23,7 @@ export const toolError = (message: string): CallToolResult => ({
 
 export const toolAppError = (log: Logger, e: AppError): CallToolResult =>
   match(e)
-    .with({ type: "ValidationError" }, (e) =>
-      toolError(Object.values(e.issues)[0]?.[0] ?? e.message),
-    )
+    .with({ type: "ValidationError" }, (e) => toolError(validationMessage(e)))
     .with(
       P.union(
         { type: "NotFoundError" },
