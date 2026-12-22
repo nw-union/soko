@@ -1,6 +1,7 @@
 // 新着動画のプッシュ通知の購読（ブラウザ用）。購読はサービスワーカー（public/sw.js）に結びつく。
 // iPhone・iPad は、ホーム画面に追加したアプリの中でだけ通知を使える（Safari のタブでは PushManager がない）
-import { base64urlToBytes } from "../../../lib/base64url.ts";
+import { match } from "@nw-union/nw-utils/lib/match";
+import { base64urlToBytes } from "@nw-union/nw-utils/lib/url";
 
 export type PushState =
   // この端末・ブラウザでは使えない、またはサーバーに鍵がない
@@ -54,6 +55,15 @@ export async function pushState(): Promise<PushState> {
   return (await currentSubscription()) ? "on" : "off";
 }
 
+// サーバーの公開鍵を読む。壊れていれば例外にする
+const decodeKey = (value: string) =>
+  match(base64urlToBytes(value))
+    .ok((bytes) => bytes)
+    .err((e) => {
+      throw e;
+    })
+    .exhaustive();
+
 // 通知をオンにする。許可を求めるダイアログは、ボタンを押した直後に出さないと iPhone では出ないので、
 // 最初の await より前に呼ぶ
 export async function enablePush(): Promise<PushState> {
@@ -68,7 +78,7 @@ export async function enablePush(): Promise<PushState> {
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: base64urlToBytes(publicKey),
+      applicationServerKey: decodeKey(publicKey),
     }));
   const saved = await save(subscription);
   if (!saved.ok) throw new Error(`購読を保存できませんでした: ${saved.status}`);

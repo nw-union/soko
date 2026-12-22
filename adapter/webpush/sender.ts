@@ -1,10 +1,11 @@
 // Web Push の送信。npm の web-push は Node の crypto に依存して Workers で動かないので、
 // WebCrypto だけで書く。暗号化は RFC 8291（aes128gcm）、送信者の認証は RFC 8292（VAPID）。
-// encrypt 以降は src/lib/web-push.ts から変えずに移したもの
+// encrypt 以降は src/lib/web-push.ts から移したもの
+import { match } from "@nw-union/nw-utils/lib/match";
 import { rslt, stepAsync } from "@nw-union/nw-utils/lib/rslt";
+import { base64urlToBytes, bytesToBase64url } from "@nw-union/nw-utils/lib/url";
 import type { PushSenderPort } from "../../domain/Notification/port.ts";
 import type { VapidKeys } from "../../domain/Notification/type.ts";
-import { base64urlToBytes, bytesToBase64url } from "../../lib/base64url.ts";
 
 type PushSubscriptionKeys = {
   endpoint: string;
@@ -27,6 +28,15 @@ const concat = (...parts: Bytes[]) => {
 
 const text = (value: string) => new TextEncoder().encode(value);
 
+// 鍵を読む。壊れていれば例外にする（webPushSender の tryAsync で Failure になる）
+const decodeKey = (value: string): Bytes =>
+  match(base64urlToBytes(value))
+    .ok((bytes) => bytes)
+    .err((e) => {
+      throw e;
+    })
+    .exhaustive();
+
 const hmac = async (key: Bytes, data: Bytes) => {
   const k = await crypto.subtle.importKey(
     "raw",
@@ -46,8 +56,8 @@ const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, length: number) => {
 
 // RFC 8291: 端末の公開鍵と auth で、本文を暗号化する（レコードは 1 つ）
 const encrypt = async (sub: PushSubscriptionKeys, payload: Bytes) => {
-  const uaPublic = base64urlToBytes(sub.p256dh);
-  const authSecret = base64urlToBytes(sub.auth);
+  const uaPublic = decodeKey(sub.p256dh);
+  const authSecret = decodeKey(sub.auth);
   const uaKey = await crypto.subtle.importKey(
     "raw",
     uaPublic,
@@ -104,7 +114,7 @@ const encrypt = async (sub: PushSubscriptionKeys, payload: Bytes) => {
 
 // RFC 8292: プッシュサービスの origin 宛ての、ES256 で署名した JWT
 const vapidAuthorization = async (endpoint: string, vapid: VapidKeys) => {
-  const publicKey = base64urlToBytes(vapid.publicKey);
+  const publicKey = decodeKey(vapid.publicKey);
   const key = await crypto.subtle.importKey(
     "jwk",
     {

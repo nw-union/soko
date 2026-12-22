@@ -1,4 +1,5 @@
 // ワークフロー: 購読 (Subscribe 購読する・Unsubscribe 購読をやめる・購読に使う公開鍵)
+import { match } from "@nw-union/nw-utils/lib/match";
 import {
   err,
   ok,
@@ -9,7 +10,7 @@ import {
   stepAsync,
   throughAsync,
 } from "@nw-union/nw-utils/lib/rslt";
-import { base64urlToBytes } from "../../../lib/base64url.ts";
+import { base64urlToBytes } from "@nw-union/nw-utils/lib/url";
 import {
   newValidationErrorWithMessage,
   type ValidationError,
@@ -48,24 +49,27 @@ const invalidSubscription = (): ValidationError =>
 export const isValidSubscriptionKeys = async (
   p256dh: string,
   auth: string,
-): Promise<boolean> => {
-  try {
-    const publicKey = base64urlToBytes(p256dh);
-    if (publicKey.length !== 65 || publicKey[0] !== 4) return false;
-    if (base64urlToBytes(auth).length !== 16) return false;
-    // 曲線上の点でなければ, ここで例外になる
-    await crypto.subtle.importKey(
-      "raw",
-      publicKey,
-      { name: "ECDH", namedCurve: "P-256" },
-      false,
-      [],
-    );
-    return true;
-  } catch {
-    return false;
-  }
-};
+): Promise<boolean> =>
+  match(sequence([base64urlToBytes(p256dh), base64urlToBytes(auth)]))
+    .ok(async ([publicKey, authSecret]) => {
+      if (publicKey.length !== 65 || publicKey[0] !== 4) return false;
+      if (authSecret.length !== 16) return false;
+      try {
+        // 曲線上の点でなければ, ここで例外になる
+        await crypto.subtle.importKey(
+          "raw",
+          publicKey,
+          { name: "ECDH", namedCurve: "P-256" },
+          false,
+          [],
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .err(async () => false)
+    .exhaustive();
 
 /**
  * ブラウザが送ってくる購読 (PushSubscription.toJSON()) を検証する. どこが違っても同じエラーにする

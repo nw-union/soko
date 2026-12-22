@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { errAsync, okAsync, unwrap } from "../../../lib/rslt-test.ts";
+import { errAsync, okAsync, unwrap } from "@nw-union/nw-utils/lib/rslt/testing";
 import { newDatabaseError } from "../../shared/error.ts";
 import type { ClockPort } from "../../shared/port.ts";
 import type {

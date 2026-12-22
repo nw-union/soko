@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Logger } from "@nw-union/nw-utils";
-import { errAsync, okAsync } from "../../lib/rslt-test.ts";
+import { errAsync, okAsync } from "@nw-union/nw-utils/lib/rslt/testing";
 import { newDatabaseError } from "../../domain/shared/error.ts";
 import type { McpPrincipal } from "./auth.ts";
 import { type GateRequest, gateMcpRequest } from "./gate.ts";

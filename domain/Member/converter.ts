@@ -1,5 +1,5 @@
 // Converter: ドメインの型 (type.ts) → DTO (api.ts) の変換. 画面に出す形にする
-import { isHttpUrl } from "../../lib/url.ts";
+import { isHttpUrl } from "@nw-union/nw-utils/lib/url";
 import type { SessionDto } from "./api.ts";
 import { isHexColor } from "./rule.ts";
 import type { Session } from "./type.ts";

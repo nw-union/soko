@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { unwrap, unwrapErr } from "../../lib/rslt-test.ts";
+import { unwrap, unwrapErr } from "@nw-union/nw-utils/lib/rslt/testing";
 import { newYoutubeApi } from "./api.ts";
 
 // 呼ばれた URL を記録し, path ごとに決めた応答を返す fetch
