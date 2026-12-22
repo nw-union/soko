@@ -6,7 +6,7 @@ const cipher = newCipher(KEY);
 
 // jose の CompactEncrypt（alg: dir, enc: A256GCM）で KEY を使って作った値
 const WRITTEN_BY_JOSE =
-  "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..Ak-IY9kcUprTj0op.GgwB1fn-M3qc3pCTgt8exBuHgVY.XfoSGxMoLRiHqgy3WZFmww";
+  "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..xoS4r87j2j04HtMr.oOr8Pw.e91Fw2H3Pc7Ry2xWcUzW7A";
 
 describe("newCipher", () => {
   it.each(["", "a", "日本語🍺", "z".repeat(100_000)])(
@@ -17,7 +17,7 @@ describe("newCipher", () => {
   );
 
   it("jose で作った値を読める (前の版で書いた Cookie と DB の行)", async () => {
-    expect(await cipher.decrypt(WRITTEN_BY_JOSE)).toBe("jose で書いた値");
+    expect(await cipher.decrypt(WRITTEN_BY_JOSE)).toBe("jose");
   });
 
   it("同じ値でも、毎回違う暗号文になる", async () => {
