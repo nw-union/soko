@@ -32,5 +32,6 @@ export const protectedResourceMetadata = (origin: string, issuer: string) => ({
   authorization_servers: [issuer],
   scopes_supported: OAUTH_SCOPES,
   bearer_methods_supported: ["header"],
-  resource_name: "soko",
+  // 画面に出す名前. Claude はコネクタの既定の名前にこれを使うようなので, 表示用の表記にする
+  resource_name: "Soko",
 });

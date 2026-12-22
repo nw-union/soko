@@ -145,7 +145,9 @@ describe("tools/list", () => {
       capabilities: {},
       clientInfo: { name: "test", version: "0" },
     });
-    expect(res.result).toMatchObject({ serverInfo: { name: "soko" } });
+    expect(res.result).toMatchObject({
+      serverInfo: { name: "soko", title: "Soko" },
+    });
   });
 
   test("すべてのスコープなら, 公開するツールがすべて出る（消す操作は出ない）", async () => {
