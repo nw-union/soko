@@ -11,6 +11,8 @@ import { newPushRepository } from "../adapter/drizzle/push.ts";
 import { newRateLimitRepository } from "../adapter/drizzle/rate-limit.ts";
 import { newSessionRepository } from "../adapter/drizzle/session.ts";
 import { type IdClientConfig, idIssuer } from "../adapter/id/client.ts";
+import { type IdLogin, newIdLogin } from "../adapter/id/login.ts";
+import { MOCK_SESSION_SECRET, newIdMock } from "../adapter/id/mock.ts";
 import { newIdProvider } from "../adapter/id/provider.ts";
 import { cryptoRandom, systemClock } from "../adapter/system.ts";
 import { webPushSender } from "../adapter/webpush/sender.ts";
@@ -49,9 +51,29 @@ export const idClientConfig = (): IdClientConfig | null =>
       }
     : null;
 
-/** SESSION_SECRET の暗号化。未設定（か形が違う）ならログインできない */
+// id のモックを使うか: 開発サーバー（vp dev）で、id のクライアントが未設定のとき。
+// 使う側で import.meta.env.DEV と並べて書く。本番のビルドで false に置き換わり、モックごと消える（関数の中に入れると消えずに残る）
+const noIdClient = (): boolean => !env.ID_CLIENT_ID && !env.ID_CLIENT_SECRET;
+
+/** id でのログインの往復（server/id/oidc.ts が使う）。未設定なら null、id の設定を読めなければ例外 */
+export const idLogin = async (): Promise<IdLogin | null> => {
+  if (import.meta.env.DEV && noIdClient()) return newIdMock();
+  const cfg = idClientConfig();
+  return cfg ? newIdLogin(cfg) : null;
+};
+
+const idProvider = () =>
+  import.meta.env.DEV && noIdClient()
+    ? newIdMock()
+    : newIdProvider(idClientConfig());
+
+/** SESSION_SECRET の暗号化。未設定（か形が違う）ならログインできない（id のモックのときは、決まった鍵を使う） */
 export const sessionCipher = () => {
-  const key = parseSessionSecret(env.SESSION_SECRET);
+  const secret =
+    import.meta.env.DEV && noIdClient()
+      ? (env.SESSION_SECRET ?? MOCK_SESSION_SECRET)
+      : env.SESSION_SECRET;
+  const key = parseSessionSecret(secret);
   return key ? newCipher(key) : null;
 };
 
@@ -78,7 +100,7 @@ export const container = () => {
     memberUsecase: newMemberUsecase(
       newSessionRepository(db, sessionCipher() ?? noCipher),
       newMemberRepository(db),
-      newIdProvider(idClientConfig()),
+      idProvider(),
       systemClock,
       cryptoRandom,
     ),

@@ -14,7 +14,7 @@
 | :-- | :-- |
 | `domain/<Context>/` | コンテキスト（イベストの集約）ごとのドメイン。コンテキストは Content・Member・Notification の 3 つで、どれも同じ形にする（下の「コンテキストの中身」）。コンテキスト同士は互いを知らず、つなぐのは `server/process/`（ポリシー）と `server/container.ts` |
 | `domain/shared/` | コンテキストをまたいで使うドメインの概念。`error.ts`（`AppError`。判別共用体で、エラーは例外ではなく `Result` で返す）・`vo.ts`・`port.ts`（`ClockPort`・`RandomPort`） |
-| `adapter/` | Port の実装（`drizzle/`・`id/`（NWU ID の OIDC のクライアント）・`crypto/`（`SESSION_SECRET` の暗号化）・`webpush/`・`youtube/`・`system.ts`）。SQL はここにだけ書く |
+| `adapter/` | Port の実装（`drizzle/`・`id/`（NWU ID の OIDC のクライアント。`mock.ts` は開発サーバー用のモック）・`crypto/`（`SESSION_SECRET` の暗号化）・`webpush/`・`youtube/`・`system.ts`）。SQL はここにだけ書く |
 | `server/` | Web 層とドメインをつなぐもの。直下に `container.ts`（Composition Root）。`process/`（コンテキストをつなぐ流れ: `policy.ts`（ポリシー）・`sync.ts`・`notify.ts`）・`http/`（HTTP の都合: `error.ts`（AppError → HTTP）・`session.ts`（`getMember`・`requireMember`）・`session-cookie.ts`）・`id/`（NWU ID でのログイン `oidc.ts`・JWKS・id からのイベント）・`mcp/`・`log/`（ロガー） |
 | `lib/` | どの層からも（ブラウザからも）使う、アプリに依存しない汎用の関数（`youtube.ts`）。フレームワークやアプリの層を import しない（Biome で禁止している） |
 | `src/lib/` | ブラウザと UI のコードだけ。`components/`（Svelte のコンポーネント）・`client/`（ブラウザで動く処理: `push.ts`・`pwa.ts`・`youtube-player.ts`・`thumbnail.ts` など）・`styles/`（共通の CSS） |
