@@ -13,12 +13,9 @@
     "check": "biome format . && biome lint . && tsc --noEmit && bun test"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "1.7.30",
-    "@better-auth/passkey": "1.7.30",
     "@cfworker/json-schema": "^4.1.8",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nw-union/nw-utils": "^0.1.3",
-    "better-auth": "1.7.30",
     "hono": "^4.13.23",
     "jose": "^6.3.1",
     "oauth4webapi": "^3.8.9",
