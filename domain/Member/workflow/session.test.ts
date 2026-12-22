@@ -5,7 +5,7 @@ import {
   unwrap,
   unwrapErr,
 } from "@nw-union/nw-utils/lib/rslt/testing";
-import { newExternalError } from "../../shared/error.ts";
+import { ExternalError } from "../../shared/error.ts";
 import type { ClockPort, RandomPort } from "../../shared/port.ts";
 import { mustUserId } from "../../shared/vo.test.ts";
 import type { IdProviderPort, SessionRepositoryPort } from "../port.ts";
@@ -269,7 +269,7 @@ describe("refreshSession", () => {
 
   test("id に届かなければ, 印を外して Unavailable", async () => {
     const { wf, calls } = newFakes({
-      refresh: () => errAsync(newExternalError("down")),
+      refresh: () => errAsync(new ExternalError("down")),
     });
     const evt = unwrap(await wf.refreshSession({ sessionId: SID, issuedAt }));
     expect(evt.type).toBe("Unavailable");

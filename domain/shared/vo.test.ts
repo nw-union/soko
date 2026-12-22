@@ -56,12 +56,4 @@ describe("newYoutubeId", () => {
     // Assert:
     expect(unwrapErr(actual).type).toBe("ValidationError");
   });
-
-  it("フィールド名を指定した場合, そのフィールド名でエラーを返す", () => {
-    // Act:
-    const actual = newYoutubeId("bad", "videoId");
-
-    // Assert:
-    expect(Object.keys(unwrapErr(actual).issues)).toEqual(["videoId"]);
-  });
 });

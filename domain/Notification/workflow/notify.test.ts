@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { errAsync, okAsync, unwrap } from "@nw-union/nw-utils/lib/rslt/testing";
-import { newDatabaseError } from "../../shared/error.ts";
+import { DatabaseError } from "../../shared/error.ts";
 import type { ClockPort } from "../../shared/port.ts";
 import type {
   BadgeCounterPort,
@@ -92,7 +92,7 @@ const newFakes = (
   const badge: BadgeCounterPort = {
     countUnwatchedNew: (ids) =>
       init.badgeFails
-        ? errAsync(newDatabaseError("boom"))
+        ? errAsync(new DatabaseError("boom"))
         : okAsync(new Map(ids.map((id) => [id, id.length]))),
   };
   return {

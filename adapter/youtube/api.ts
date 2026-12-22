@@ -10,10 +10,7 @@ import type {
   PlaylistInfo,
   YoutubeVideoItem,
 } from "../../domain/Content/type.ts";
-import {
-  type ExternalError,
-  newExternalError,
-} from "../../domain/shared/error.ts";
+import { ExternalError } from "../../domain/shared/error.ts";
 
 const API = "https://www.googleapis.com/youtube/v3";
 // 1 回の問い合わせで渡せる ID の数
@@ -55,7 +52,7 @@ export const newYoutubeApi = (
           );
         return (await res.json()) as T;
       },
-      (e) => newExternalError(`YouTube API ${path} に失敗しました`, e),
+      (e) => new ExternalError(`YouTube API ${path} に失敗しました`, e),
     );
 
   // ID を PAGE 件ずつに分けて, 順に問い合わせる

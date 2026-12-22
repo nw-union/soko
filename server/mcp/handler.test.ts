@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Logger } from "@nw-union/nw-utils";
 import { errAsync, okAsync } from "@nw-union/nw-utils/lib/rslt/testing";
-import {
-  newDatabaseError,
-  newValidationErrorWithMessage,
-} from "../../domain/shared/error.ts";
+import { DatabaseError, ValidationError } from "../../domain/shared/error.ts";
 import type { McpPrincipal } from "./auth.ts";
 import { handleMcpRequest } from "./handler.ts";
 import { INTERNAL_MESSAGE } from "./result.ts";
@@ -60,7 +57,7 @@ const newFakes = () => {
       getVideoDetail: (q) => {
         calls.push({ op: "getVideoDetail", arg: q });
         return q.youtubeId === "broken"
-          ? errAsync(newDatabaseError("select failed", new Error("boom")))
+          ? errAsync(new DatabaseError("select failed", new Error("boom")))
           : okAsync({ description: "概要" });
       },
       getBadgeCount: (q) => {
@@ -71,12 +68,7 @@ const newFakes = () => {
       watch: (c) => {
         calls.push({ op: "watch", arg: c });
         return c.youtubeId === "bad"
-          ? errAsync(
-              newValidationErrorWithMessage(
-                "youtubeId",
-                "動画の ID の形が違います",
-              ),
-            )
+          ? errAsync(new ValidationError("動画の ID の形が違います"))
           : okAsync(undefined);
       },
       unwatch: (c) => {

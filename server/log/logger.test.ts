@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
-import {
-  newDatabaseError,
-  newExternalError,
-} from "../../domain/shared/error.ts";
+import { DatabaseError, ExternalError } from "../../domain/shared/error.ts";
 import { logAppError, newLogger } from "./logger.ts";
 
 // console.log に出た行を集める
@@ -68,7 +65,7 @@ describe("logAppError", () => {
     // Act:
     logAppError(
       newLogger("json"),
-      newDatabaseError("DB の操作に失敗しました", cause),
+      new DatabaseError("DB の操作に失敗しました", cause),
     );
 
     // Assert:
@@ -84,7 +81,7 @@ describe("logAppError", () => {
     // Act:
     logAppError(
       newLogger("console"),
-      newExternalError("YouTube API に失敗しました", "403 Forbidden"),
+      new ExternalError("YouTube API に失敗しました", "403 Forbidden"),
     );
 
     // Assert:
@@ -95,7 +92,7 @@ describe("logAppError", () => {
 
   it("元の例外がなくても, ログを出せる", () => {
     // Act:
-    logAppError(newLogger("json"), newDatabaseError("x"));
+    logAppError(newLogger("json"), new DatabaseError("x"));
 
     // Assert:
     expect(JSON.parse(lines[0]).level).toBe("error");

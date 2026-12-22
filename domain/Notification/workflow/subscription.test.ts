@@ -229,16 +229,14 @@ describe("validateSubscription", () => {
     );
 
     // Assert:
-    expect(unwrapErr(actual).issues).toEqual({
-      subscription: ["購読の内容が正しくありません"],
-    });
+    expect(unwrapErr(actual).message).toBe("購読の内容が正しくありません");
   });
 });
 
 describe("validateEndpointToDelete", () => {
   it("空の場合, ValidationError となる", () => {
-    expect(unwrapErr(validateEndpointToDelete(undefined)).issues).toEqual({
-      endpoint: ["endpoint がありません"],
-    });
+    expect(unwrapErr(validateEndpointToDelete(undefined)).message).toBe(
+      "endpoint がありません",
+    );
   });
 });

@@ -500,9 +500,9 @@ describe("validateWatchedVideo", () => {
     ["短い", "abc"],
     ["空", undefined],
   ])("%s場合, ValidationError となる", (_, id) => {
-    expect(unwrapErr(validateWatchedVideo(id)).issues).toEqual({
-      youtubeId: ["動画の指定が正しくありません"],
-    });
+    expect(unwrapErr(validateWatchedVideo(id)).message).toBe(
+      "動画の指定が正しくありません",
+    );
   });
 });
 

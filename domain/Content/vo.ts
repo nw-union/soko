@@ -1,5 +1,4 @@
-import { type InferVo, v } from "@nw-union/nw-utils/lib/vo";
-import { newVo, safeInteger } from "../shared/vo.ts";
+import { type InferVo, newVo, v } from "@nw-union/nw-utils/lib/vo";
 
 /**
  * PlaylistId YouTube のプレイリスト ID (list= の後ろ. PL…・UU…・OLAK5uy_… など)
@@ -17,6 +16,6 @@ export type PlaylistId = InferVo<typeof newPlaylistId>;
  */
 export const newPlaylistRowId = newVo(
   "PlaylistRowId",
-  v.chain(v.number, safeInteger, v.minValue(1)),
+  v.chain(v.number, v.safeInteger, v.minValue(1)),
 );
 export type PlaylistRowId = InferVo<typeof newPlaylistRowId>;

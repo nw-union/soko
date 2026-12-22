@@ -9,11 +9,7 @@ import {
   type ResultAsync,
   stepAsync,
 } from "@nw-union/nw-utils/lib/rslt";
-import {
-  type AppError,
-  newValidationErrorWithMessage,
-  type ValidationError,
-} from "../../shared/error.ts";
+import { type AppError, ValidationError } from "../../shared/error.ts";
 import type { ClockPort, RandomPort } from "../../shared/port.ts";
 import { newUserId } from "../../shared/vo.ts";
 import type { MemberUsecase, RefreshSessionEvt } from "../api.ts";
@@ -59,7 +55,7 @@ const NAMELESS = "メンバー";
 // Step
 // ----------------------------------------------------------------------------
 const invalidClaims = (message: string): ValidationError =>
-  newValidationErrorWithMessage("id_token", message);
+  new ValidationError(message);
 
 /**
  * ID トークンのクレームから, 画面に出すプロフィールを作る.
@@ -69,7 +65,7 @@ export const parseProfile = (
   claims: Record<string, unknown>,
 ): Result<MemberProfile, ValidationError> => {
   const { sub, name, color, picture, joined_at } = claims;
-  const userId = newUserId(sub, "sub");
+  const userId = newUserId(sub);
   if (userId.type === "Failure")
     return err(invalidClaims("ID トークンに sub がありません"));
   const joinedAt =
