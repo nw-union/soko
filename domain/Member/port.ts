@@ -1,107 +1,63 @@
+// メンバー集約の出口の I/F (副作用). adapter/ が実装する
 import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";
 import type { AppError } from "../shared/error.ts";
 import type { UserId } from "../shared/vo.ts";
-import type {
-  AvatarFile,
-  ConnectedApp,
-  ImageFile,
-  InviteUsage,
-  IssuedInvite,
-  NewInvite,
-} from "./type.ts";
-import type { AvatarKey, InviteId, OAuthClientId, TokenHash } from "./vo.ts";
+import type { RefreshedSession, RefreshResult, Session } from "./type.ts";
+import type { SessionId } from "./vo.ts";
 
-// ----------------------------------------------------------------------------
-// 招待
-// ----------------------------------------------------------------------------
 /**
- * 招待のリポジトリ
- *
- * 「使える招待」は, 未使用で, 期限がないか now より後のもの.
- * 「数える招待」(発行上限に数えるもの) は, 使用済みか, まだ使えるもの. 期限切れで未使用の招待は数えない (枠が戻る).
- *
- * insertInviteIfUnderLimit と claimInvite は, 確認と書き込みを 1 つの操作で行うこと
- * (読んでから書くと, 同時に押されたときに上限を超えたり, 1 つの招待で 2 人が登録できたりする)
+ * セッションのリポジトリ (sessions テーブル). トークンの暗号化は adapter が行う (ドメインは平文で扱う)
  */
-export interface InviteRepositoryPort {
-  // inviter が発行した招待の一覧 (新しい順)
-  listInvites(inviter: UserId): ResultAsync<IssuedInvite[], AppError>;
+export interface SessionRepositoryPort {
+  insertSession(session: Session): ResultAsync<void, AppError>;
 
-  // inviter の上限と, 数える招待の数
-  readUsage(inviter: UserId, now: Date): ResultAsync<InviteUsage, AppError>;
+  // 期限内のセッション. なければ (期限切れも) null
+  findSession(id: SessionId, now: Date): ResultAsync<Session | null, AppError>;
 
-  // 数える招待が上限 (user.inviteLimit, なければ defaultLimit) 未満のときだけ保存する. 保存したら true
-  insertInviteIfUnderLimit(
-    invite: NewInvite,
-    defaultLimit: number,
+  // 取り直し中の印を付ける. 誰も取り直していなければ (印が空か now 以前) 印を until にし, その時点の行を返す. 付けられなければ null.
+  // 確認と印を付けるのを 1 文で行う (同時に開いたタブのうち 1 本だけが id に聞く. リフレッシュトークンは使うたびに変わるので, 2 本が使うと失効する)
+  lockRefresh(
+    id: SessionId,
     now: Date,
-  ): ResultAsync<boolean, AppError>;
+    until: Date,
+  ): ResultAsync<Session | null, AppError>;
 
-  // inviter が発行した未使用の招待を消す. 当てはまるものがなくても成功
-  deleteUnusedInvite(
-    id: InviteId,
-    inviter: UserId,
+  // 取り直した値を保存し, 印を外す
+  saveRefreshed(
+    id: SessionId,
+    refreshed: RefreshedSession,
   ): ResultAsync<void, AppError>;
 
-  // 使える招待か
-  isUsableInvite(hash: TokenHash, now: Date): ResultAsync<boolean, AppError>;
+  // 印を外す (id に届かなかったとき)
+  unlockRefresh(id: SessionId): ResultAsync<void, AppError>;
 
-  // 使える招待なら, 使用済み (used_at = now) にする. 使用済みにしたら true
-  claimInvite(hash: TokenHash, now: Date): ResultAsync<boolean, AppError>;
+  deleteSession(id: SessionId): ResultAsync<void, AppError>;
 
-  // 招待を使ったユーザーを記録する
-  setInvitedUser(hash: TokenHash, user: UserId): ResultAsync<void, AppError>;
+  // 期限の切れたセッションを消す
+  deleteExpiredSessions(now: Date): ResultAsync<void, AppError>;
 }
 
-// ----------------------------------------------------------------------------
-// プロフィール・アイコン画像
-// ----------------------------------------------------------------------------
 /**
- * ユーザーのリポジトリ (user・passkey テーブルは better-auth が管理している. ここで触るのは user.image とパスキーの数だけ)
+ * メンバーのリポジトリ (members テーブル)
  */
-export interface ProfileRepositoryPort {
-  // ユーザーのパスキーの数 (passkey テーブルは better-auth が管理している)
-  countPasskeys(user: UserId): ResultAsync<number, AppError>;
-
-  // ユーザーがいるか (退会していないか)
-  existsUser(user: UserId): ResultAsync<boolean, AppError>;
-
-  // user.image. ユーザーがいなければ null
-  readImage(user: UserId): ResultAsync<string | null, AppError>;
-
-  // user.image を差し替え, updatedAt を now にする
-  updateImage(
+export interface MemberRepositoryPort {
+  // メンバーを入れる (いれば登録日を上書きする)
+  upsertMember(
     user: UserId,
-    image: string | null,
+    joinedAt: Date,
     now: Date,
   ): ResultAsync<void, AppError>;
 
-  // 退会したユーザーのデータを消す: 発行した未使用の招待, 通知の購読, 視聴記録.
-  // 使用済みの招待の記録は残す. パスキー・セッションは better-auth が user に連動して消す
-  deleteUserData(user: UserId): ResultAsync<void, AppError>;
+  existsMember(user: UserId): ResultAsync<boolean, AppError>;
+
+  // 退会したメンバーのデータを消す: セッション・メンバー・通知の購読・視聴記録. いなくても成功 (何度届いても同じ結果)
+  deleteMemberData(user: UserId): ResultAsync<void, AppError>;
 }
 
 /**
- * アイコン画像のストレージ
+ * NWU ID (OIDC の OP)
  */
-export interface AvatarStoragePort {
-  putAvatar(key: AvatarKey, file: ImageFile): ResultAsync<void, AppError>;
-  deleteAvatar(key: AvatarKey): ResultAsync<void, AppError>;
-  // 保存されている画像. なければ null
-  getAvatar(key: AvatarKey): ResultAsync<AvatarFile | null, AppError>;
-}
-
-// ----------------------------------------------------------------------------
-// 外部のアプリ (OAuth のクライアント)
-// ----------------------------------------------------------------------------
-/**
- * 接続中のアプリのリポジトリ (oauthConsent・oauthRefreshToken・oauthAccessToken・oauthClient は better-auth の oauth-provider が管理している)
- */
-export interface ConnectionRepositoryPort {
-  // user が許可したアプリの一覧 (許可した日時の新しい順)
-  listConnectedApps(user: UserId): ResultAsync<ConnectedApp[], AppError>;
-
-  // user が client に与えた許可を取り消す. 同意と, リフレッシュトークン・アクセストークンの記録を消す.
-  // 当てはまるものがなくても成功. 発行済みの JWT のアクセストークンは期限 (1 時間) まで使える
-  deleteGrant(user: UserId, client: OAuthClientId): ResultAsync<void, AppError>;
+export interface IdProviderPort {
+  // リフレッシュトークンで, トークンを取り直す. 使えなくなっていれば Revoked. id に届かないなどは ExternalError
+  refresh(refreshToken: string): ResultAsync<RefreshResult, AppError>;
 }

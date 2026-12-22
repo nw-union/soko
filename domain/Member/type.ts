@@ -1,108 +1,57 @@
+// メンバー集約のドメインの型。
+// プロフィール・招待・パスキーは NWU ID（id.nw-union.net）が持つ。soko が持つのは、ログインのセッションと、soko を使ったことのあるメンバーだけ
 import type { UserId } from "../shared/vo.ts";
-import type {
-  HexColor,
-  InviteToken,
-  OAuthClientId,
-  TokenHash,
-  UserName,
-} from "./vo.ts";
-
-// ----------------------------------------------------------------------------
-// 招待
-// ----------------------------------------------------------------------------
-/**
- * 発行する招待 (まだ保存していない)
- *
- * token は発行した本人に見せるためだけに持つ. 保存するのは tokenHash だけ
- */
-export interface NewInvite {
-  readonly type: "NewInvite";
-  readonly token: InviteToken;
-  readonly tokenHash: TokenHash;
-  readonly inviterUserId: UserId;
-  readonly expiresAt: Date;
-}
+import type { SessionId } from "./vo.ts";
 
 /**
- * 発行済みの招待 (一覧に出すもの)
- *
- * 日時は SQLite の "YYYY-MM-DD HH:MM:SS" (UTC) のまま持つ
+ * 画面に出すプロフィール. id の ID トークンのクレームから作る (workflow/session.ts の parseProfile)
  */
-export interface IssuedInvite {
-  readonly type: "IssuedInvite";
-  readonly id: number;
-  readonly createdAt: string;
-  // 空なら無期限
-  readonly expiresAt: string | null;
-  // 空なら未使用
-  readonly usedAt: string | null;
-  // 使ったユーザーの名前. 未使用やユーザー削除済みなら空
-  readonly usedByName: string | null;
-}
+export type MemberProfile = {
+  type: "MemberProfile";
+  userId: UserId;
+  name: string;
+  // #rrggbb (未設定ならユーザー ID から決まる色)
+  color: string;
+  // id のアイコンの URL (http(s) だけ)
+  image: string | null;
+  // id に登録した日時. ホームの New を決める
+  joinedAt: Date;
+};
 
 /**
- * 招待の利用状況 (発行上限の判断に使う)
+ * id から受け取ったトークン. ログイン (認可コード) と取り直し (リフレッシュ) のどちらでも同じ形
  */
-export interface InviteUsage {
-  readonly type: "InviteUsage";
-  // user.inviteLimit. 値がなければ null (初期値を使う)
-  readonly limit: number | null;
-  // 数える招待の数 (InviteRepositoryPort の「数える招待」を参照)
-  readonly used: number;
-}
-
-// ----------------------------------------------------------------------------
-// プロフィール・アイコン画像
-// ----------------------------------------------------------------------------
-/**
- * 検証済みの画像ファイル
- */
-export interface ImageFile {
-  readonly type: "ImageFile";
-  readonly ext: "jpg" | "png" | "webp";
-  readonly contentType: "image/jpeg" | "image/png" | "image/webp";
-  readonly bytes: Uint8Array;
-}
+export type IdTokens = {
+  type: "IdTokens";
+  refreshToken: string;
+  idToken: string;
+  // ID トークンのクレーム (検証は adapter・server/id/oidc.ts が済ませている)
+  claims: Record<string, unknown>;
+};
 
 /**
- * 保存されているアイコン画像 (配信するもの)
+ * id にリフレッシュトークンを送った結果. 退会・ログアウト・取り消しで使えなくなっていれば Revoked
  */
-export interface AvatarFile {
-  readonly type: "AvatarFile";
-  readonly body: ReadableStream;
-  // 保存したときの Content-Type. わからなければ null
-  readonly contentType: string | null;
-  readonly etag: string;
-}
+export type RefreshResult = IdTokens | { type: "Revoked" };
 
 /**
- * 検証済みのプロフィールの入力 (登録・更新で本人が送ってくるもの)
- *
- * 送られてこなかった項目は undefined のまま (変更しない). color の null はイメージカラーを外す
+ * ログインのセッション (sessions テーブルの 1 行)
  */
-export interface ValidatedProfile {
-  readonly type: "ValidatedProfile";
-  readonly name?: UserName;
-  readonly color?: HexColor | null;
-}
+export type Session = {
+  type: "Session";
+  id: SessionId;
+  userId: UserId;
+  refreshToken: string;
+  idToken: string;
+  profile: MemberProfile;
+  // 最後に id から取り直した日時
+  refreshedAt: Date;
+  expiresAt: Date;
+};
 
-// ----------------------------------------------------------------------------
-// 外部のアプリ (OAuth のクライアント)
-// ----------------------------------------------------------------------------
 /**
- * 接続中のアプリ (本人が許可した OAuth のクライアント)
- *
- * 名前・URL はクライアントが登録のときに名乗ったもの (自己申告)
+ * 取り直した後のセッションの値
  */
-export interface ConnectedApp {
-  readonly type: "ConnectedApp";
-  readonly clientId: OAuthClientId;
-  readonly name: string | null;
-  readonly uri: string | null;
-  // 許可したスコープ
-  readonly scopes: string[];
-  // 許可した日時 (同意を更新したら, その日時)
-  readonly consentedAt: Date;
-  // 最後にトークンを発行・更新した日時. なければ null
-  readonly lastUsedAt: Date | null;
-}
+export type RefreshedSession = Omit<Session, "type" | "id" | "userId"> & {
+  type: "RefreshedSession";
+};

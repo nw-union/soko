@@ -94,6 +94,7 @@ export const playlistVideos = sqliteTable(
   ],
 );
 
+// もう使わない（招待は NWU ID に移った。id の scripts/import-from-soko.mjs がここから写す）。better-auth のテーブルと一緒に、次の片付けで消す。
 // 招待。メンバーが発行し（1 人 3 回まで）、新規の人は「トークン」を入力して名前とパスキーを設定し、登録する。
 // 名前は招待された人が登録時に決める。トークンそのものは保存せず、SHA-256 のハッシュだけを持つ
 // （DB が見られても使えないように）。発行した本人にも、発行時に 1 回だけ表示する。
@@ -119,3 +120,41 @@ export const rateLimits = sqliteTable("rate_limits", {
   windowStart: integer("window_start").notNull(),
   count: integer("count").notNull(),
 });
+
+// soko を使ったことのあるメンバー。NWU ID（id.nw-union.net）でログインした人を、ログインと更新のたびに入れる（server/http/session.ts）。
+// プッシュ通知のバッジの本数（New を決める登録日）と、MCP の退会の確認（いなければ止める）に使う。
+// 退会（id からのイベント user.deleted）で消す
+export const members = sqliteTable("members", {
+  // id のユーザー ID（ID トークンの sub）
+  userId: text("user_id").primaryKey(),
+  // id に登録した日時（ID トークンの joined_at。ISO 8601）
+  joinedAt: text("joined_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+// ログインのセッション。Cookie（__Host-soko_session）には、ここの id と表示用の値を暗号化して入れる（server/http/session-cookie.ts）。
+// id のリフレッシュトークンは Cookie に入れず、ここに SESSION_SECRET で暗号化して置く。
+// Cookie は 5 分ごとに、ページを開いたときに id から取り直す（refreshing_until で 1 本だけが取り直す）
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    // ランダム（256 ビット）。Cookie に入れる
+    id: text("id").primaryKey(),
+    // id のユーザー ID
+    userId: text("user_id").notNull(),
+    // id のリフレッシュトークン（暗号化）
+    refreshToken: text("refresh_token").notNull(),
+    // id の ID トークン（暗号化）。ログアウトで id に送る（id_token_hint）
+    idToken: text("id_token").notNull(),
+    // 表示用の値（name・color・image・joined_at）の JSON。ほかのタブが取り直した後の Cookie を作り直すのに使う
+    profile: text("profile").notNull(),
+    // 最後に id から取り直した日時。日時の列は ISO 8601（ミリ秒まで。文字列のまま比べる）
+    refreshedAt: text("refreshed_at").notNull(),
+    // 取り直し中の印。空か過去なら、誰も取り直していない
+    refreshingUntil: text("refreshing_until"),
+    // この日時を過ぎたら使えない（id のリフレッシュトークンの寿命）
+    expiresAt: text("expires_at").notNull(),
+    createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);

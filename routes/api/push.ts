@@ -1,5 +1,5 @@
 import { defineHandler } from "void";
-import { requireAuth } from "void/auth";
+import { requireMember } from "../../server/http/session.ts";
 import { container } from "../../server/container.ts";
 import { respond } from "../../server/http/error.ts";
 
@@ -8,7 +8,7 @@ import { respond } from "../../server/http/error.ts";
 // 購読に使う VAPID の公開鍵。サーバーに鍵がなければ null（通知の設定を出さない）
 export const GET = defineHandler(async (c) => {
   // 認証
-  requireAuth(c);
+  requireMember(c);
   // WF 実行: 購読に使う VAPID の公開鍵取得する
   return respond(
     c,
@@ -20,22 +20,22 @@ export const GET = defineHandler(async (c) => {
 // 購読を保存する。同じ端末（endpoint）なら、ログインしているユーザーと鍵を上書きする。
 // アプリを開くたびにも送られ、プッシュサービス側で購読が変わったときに追いつく
 export const POST = defineHandler(async (c) => {
-  const user = requireAuth(c);
+  const member = requireMember(c);
   const body = await c.req.json().catch(() => null);
   return respond(
     c,
-    container().notificationUsecase.subscribe({ userId: user.id, body }),
+    container().notificationUsecase.subscribe({ userId: member.userId, body }),
     () => null,
   );
 });
 
 // 購読を消す（通知をオフにしたとき・ログアウトするとき）
 export const DELETE = defineHandler(async (c) => {
-  const user = requireAuth(c);
+  const member = requireMember(c);
   return respond(
     c,
     container().notificationUsecase.unsubscribe({
-      userId: user.id,
+      userId: member.userId,
       endpoint: c.req.query("endpoint"),
     }),
     () => null,

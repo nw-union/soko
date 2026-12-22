@@ -10,7 +10,7 @@ const PRINCIPAL: McpPrincipal = {
   userId: "user1",
   joinedAt: "2026-01-01T00:00:00.000Z",
   clientId: "client1",
-  scopes: ["videos:read"],
+  scopes: ["soko:read"],
 };
 
 const request = (over: Partial<GateRequest> = {}): GateRequest => ({

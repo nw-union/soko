@@ -1,5 +1,5 @@
 // /api/mcp のアクセストークン（OAuth の JWT）の検証。
-// トークンは better-auth の oauth-provider（auth.ts）が発行し、jwt プラグインの鍵で署名している。
+// トークンは NWU ID（id.nw-union.net）が発行し、id の JWKS（<ID_ORIGIN>/api/auth/jwks）の鍵で署名している。
 // Cookie のセッションは使わない（Authorization: Bearer だけ）。ユーザーはトークンの sub からだけ決める
 import {
   type Jwks,
@@ -7,17 +7,12 @@ import {
   verifyJwt,
 } from "@nw-union/nw-utils/lib/jwt";
 import { match } from "@nw-union/nw-utils/lib/match";
-import {
-  isMcpScope,
-  type McpScope,
-  mcpResource,
-  oauthIssuer,
-} from "./scope.ts";
+import { isMcpScope, type McpScope, mcpResource } from "./scope.ts";
 
 /** トークンから決まる、MCP を呼んでいる人とアプリ */
 export type McpPrincipal = {
   userId: string;
-  // 登録日時（ISO 8601）。ホームの New を決めるのに使う（auth.ts の customAccessTokenClaims）
+  // 登録日時（ISO 8601）。ホームの New を決めるのに使う（id の auth.ts の customAccessTokenClaims）
   joinedAt: string;
   // OAuth のクライアント ID（監査ログ用）
   clientId: string;
@@ -35,17 +30,17 @@ export const parseBearer = (header: string | null | undefined) => {
 
 /**
  * アクセストークンを検証する関数を作る.
- * 署名（jwks）・期限・発行者（iss）・宛先（aud = この origin の /api/mcp）・種類（typ: at+jwt）を確かめ,
+ * 署名（id の jwks）・期限・発行者（iss = id）・宛先（aud = この origin の /api/mcp）・種類（typ: at+jwt）を確かめ,
  * ユーザーのトークン（sub・joined_at がある）でなければ null
  */
 export const newAccessTokenVerifier =
-  (origin: string, getJwks: () => Promise<Jwks>) =>
+  (origin: string, issuer: string, getJwks: () => Promise<Jwks>) =>
   async (token: string): Promise<McpPrincipal | null> => {
     // JWKS が取れない・形が違う（keys がないなど）ときの例外も, 検証できなかったものとして 401 にする
     const r = await getJwks()
       .then((jwks) =>
         verifyJwt(token, jwks, {
-          issuer: oauthIssuer(origin),
+          issuer,
           audience: mcpResource(origin),
           typ: "at+jwt",
           requiredClaims: ["exp", "sub"],

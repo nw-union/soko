@@ -34,12 +34,7 @@ const principal = (scopes: McpPrincipal["scopes"]): McpPrincipal => ({
   scopes,
 });
 
-const ALL: McpPrincipal["scopes"] = [
-  "videos:read",
-  "watches:write",
-  "playlists:write",
-  "sync:run",
-];
+const ALL: McpPrincipal["scopes"] = ["soko:read", "soko:write", "soko:admin"];
 
 const newFakes = () => {
   const calls: { op: string; arg: unknown }[] = [];
@@ -178,9 +173,9 @@ describe("tools/list", () => {
     );
   });
 
-  test("videos:read だけなら, 読み取りのツールだけが出る", async () => {
+  test("soko:read だけなら, 読み取りのツールだけが出る", async () => {
     const { deps } = newFakes();
-    const res = await rpc(principal(["videos:read"]), deps, "tools/list");
+    const res = await rpc(principal(["soko:read"]), deps, "tools/list");
     expect(res.result?.tools?.map((t) => t.name).sort()).toEqual(
       [
         "get_home_feed",
@@ -198,7 +193,7 @@ describe("tools/list", () => {
 describe("tools/call", () => {
   test("スコープのないツールは呼べない", async () => {
     const { deps, calls } = newFakes();
-    const res = await call(principal(["videos:read"]), deps, "mark_watched", {
+    const res = await call(principal(["soko:read"]), deps, "mark_watched", {
       youtubeId: "dQw4w9WgXcQ",
     });
     expect(res.result?.isError ?? !!res.error).toBeTrue();
@@ -218,7 +213,7 @@ describe("tools/call", () => {
 
   test("get_home_feed: トークンの登録日時を使い, 一覧を 50 本に絞って余計な項目を落とす", async () => {
     const { deps, calls } = newFakes();
-    const res = await call(principal(["videos:read"]), deps, "get_home_feed");
+    const res = await call(principal(["soko:read"]), deps, "get_home_feed");
     expect(calls[0]).toEqual({
       op: "getHomeFeed",
       arg: { userId: "user1", joinedAt: "2026-01-01T00:00:00.000Z" },
@@ -245,7 +240,7 @@ describe("tools/call", () => {
   test("get_unwatched_count: 自分の本数を返す", async () => {
     const { deps } = newFakes();
     const res = await call(
-      principal(["videos:read"]),
+      principal(["soko:read"]),
       deps,
       "get_unwatched_count",
     );
