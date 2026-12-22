@@ -2,6 +2,7 @@ import { stepAsync } from "@nw-union/nw-utils/lib/rslt";
 import { asc, desc, eq, inArray, sql } from "void/db";
 // auth.ts から読み込まれるので、Vite のエイリアス（@schema）ではなく相対パスで読む（Void の CLI はエイリアスを解決できない）
 import {
+  members,
   playlists,
   playlistVideos,
   videos,
@@ -163,21 +164,18 @@ export const newContentRepository = (db: Database): ContentRepositoryPort => ({
         .where(inArray(videoWatches.userId, users)),
     ),
 
-  // user テーブルは better-auth の管理で, createdAt はミリ秒の整数
   listMembers: (users) =>
     stepAsync(
       query("listMembers", () =>
-        db.all<{ id: string; createdAt: number }>(
-          sql`SELECT id, createdAt FROM user WHERE id IN (${sql.join(
-            users.map((id) => sql`${id}`),
-            sql`, `,
-          )})`,
-        ),
+        db
+          .select({ id: members.userId, joinedAt: members.joinedAt })
+          .from(members)
+          .where(inArray(members.userId, users)),
       ),
       (rows) =>
         rows.map((row) => ({
           id: row.id as (typeof users)[number],
-          joinedAt: new Date(row.createdAt),
+          joinedAt: new Date(row.joinedAt),
         })),
     ),
 
