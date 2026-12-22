@@ -94,24 +94,6 @@ export const playlistVideos = sqliteTable(
   ],
 );
 
-// もう使わない（招待は NWU ID に移った。id の scripts/import-from-soko.mjs がここから写す）。better-auth のテーブルと一緒に、次の片付けで消す。
-// 招待。メンバーが発行し（1 人 3 回まで）、新規の人は「トークン」を入力して名前とパスキーを設定し、登録する。
-// 名前は招待された人が登録時に決める。トークンそのものは保存せず、SHA-256 のハッシュだけを持つ
-// （DB が見られても使えないように）。発行した本人にも、発行時に 1 回だけ表示する。
-export const invites = sqliteTable("invites", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  tokenHash: text("token_hash").notNull().unique(),
-  // 発行したユーザーの ID（user.id）。管理者スクリプトで作った招待は空
-  inviterUserId: text("inviter_user_id"),
-  // この日時（UTC、"YYYY-MM-DD HH:MM:SS"）を過ぎると使えない。空なら無期限
-  expiresAt: text("expires_at"),
-  // 使われた日時。空でなければ使用済み（1 回だけ使える）
-  usedAt: text("used_at"),
-  // 使ったユーザーの ID（user.id）
-  usedByUserId: text("used_by_user_id"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-});
-
 // レート制限の回数（固定の時間窓）。key は「何を・誰が」（例: mcp:user:<userId>、mcp:sync）。
 // 窓が変わったら 1 から数え直す（adapter/drizzle/rate-limit.ts が 1 文で数える）。古い行は全件の同期の cron が消す
 export const rateLimits = sqliteTable("rate_limits", {
