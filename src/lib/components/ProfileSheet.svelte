@@ -144,13 +144,14 @@ const bodySwipe = {
 </div>
 <div class="body" use:swipeToClose={bodySwipe}>
 <div class="grid">
-  <!-- アイコン・名前・イメージカラー。変えるのは NWU ID のアカウントの画面 -->
+  <!-- アイコン・名前・イメージカラー。変えるのは NWU ID のアカウントの画面（編集ボタンで開く） -->
   <section class="tile wide profile" aria-label="プロフィール">
     <Avatar name={user.name} color={user.color} image={user.image} size={4.5} />
     <div class="who">
       <p class="name">{user.name}</p>
-      <p class="code"><span class="swatch" style:background={user.color} aria-hidden="true"></span>イメージカラー</p>
+      <p class="code"><span class="swatch" style:background={user.color} aria-hidden="true"></span>{user.color}</p>
     </div>
+    <a class="btn edit" href={idAccountUrl} target="_blank" rel="noopener" aria-label="プロフィールを編集（NWU ID を開く）">編集</a>
   </section>
 
   <!-- 新着動画の通知。使えない端末では出さない。iPhone はホーム画面に追加したアプリでだけ使える -->
@@ -172,13 +173,6 @@ const bodySwipe = {
       {/if}
     </section>
   {/if}
-
-  <!-- 名前・アイコン・招待・パスキー・接続中のアプリは、NWU ID のアカウントの画面で -->
-  <section class="tile wide" aria-labelledby="account-title">
-    <h2 id="account-title">アカウント</h2>
-    <p class="note">名前・アイコン・イメージカラーの変更、招待、パスキー、接続中のアプリは、NWU ID のアカウントの画面でできます。</p>
-    <a class="btn" href={idAccountUrl} target="_blank" rel="noopener">NWU ID を開く</a>
-  </section>
 
   <!-- 普段使う操作と分けるため、間隔を空けて一番下に置く -->
   <div class="wide account">
@@ -342,6 +336,7 @@ const bodySwipe = {
   }
 
   .who {
+    flex: 1;
     min-width: 0;
   }
 
@@ -394,6 +389,15 @@ const bodySwipe = {
   }
 
 
+
+  /* プロフィールの右端の編集ボタン（リンク） */
+  .edit {
+    flex: none;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
 
   .btn:active:not(:disabled) {
     background: rgb(255 255 255 / 0.22);
