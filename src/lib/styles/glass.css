@@ -1,22 +1,36 @@
-/* リキッドグラス調の半透明カード。ホームの動画タイルや、Profile・Explore のタイルで共通に使う */
+/* 板ガラスの色と角の丸み。NWU ID（id の src/lib/styles/app.css）と同じ値にそろえる */
+:root {
+  --ground: #1a2423;
+  --ink: #f1f4ef;
+  --muted: #b7c1bb;
+  --danger: #ffaa9f;
+  --focus: #ffd21f;
+  /* ガラスは 1 色の板 */
+  --plate: rgb(17 26 25 / 0.74);
+  --plate-solid: #1f2b29;
+  --fill: rgb(236 246 240 / 0.1);
+  --fill-hover: rgb(236 246 240 / 0.18);
+  --line: rgb(226 240 232 / 0.18);
+  --field-line: rgb(226 240 232 / 0.46);
+  --radius: 6px;
+}
+
+/* ガラスの板。ホームの動画タイルなどで共通に使う。光るふちやグラデーションは付けず、細い輪郭だけで見せる */
 .glass {
-  /* 暗いガラス。背景が明るくても、文字の裏は必ず暗くなる。
-     ホームなど共通レイアウトの .view の中は view-transition-name のせいで backdrop-filter の
-     ぼかしが背景まで届かないので、ぼかしに頼らず、色そのものを十分に濃くしておく */
-  background: linear-gradient(135deg, rgb(12 18 18 / 0.8), rgb(12 18 18 / 0.7));
-  border: 1px solid rgb(255 255 255 / 0.18);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    0 8px 24px rgb(0 0 0 / 0.3);
+  /* 共通レイアウトの .view の中は view-transition-name のせいで backdrop-filter のぼかしが背景まで届かないので、
+     ぼかしに頼らず、色そのものを十分に濃くしておく */
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 /* prefers-reduced-transparency は iPhone の Safari で効かない可能性があるので、
    「コントラストを上げる」でも同じ不透明表示にする */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass {
-    background: rgb(20 28 28 / 0.92);
+    background: var(--plate-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -24,11 +38,8 @@
 
 /* 外部リンクになるタイル（動画・プレイリスト・Podcast）の押下・ホバーの動き */
 .tile-link {
-  /* 外側の影は付けない。横スクロールの行（overflow）で四角く切れて、行の周りに暗い枠のように見えるため */
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
-  transition:
-    transform 160ms,
-    box-shadow 160ms;
+  /* 影は付けない。横スクロールの行（overflow）で四角く切れて、行の周りに暗い枠のように見えるため */
+  transition: transform 160ms;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -39,7 +50,6 @@
 @media (hover: hover) {
   .tile-link:hover {
     transform: translateY(-2px);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
   }
 }
 

@@ -11,7 +11,7 @@ import {
 	studioUrl,
 	tileThumbnailUrl,
 } from "../lib/youtube.ts";
-import { thumbnailFallback, thumbnailTintVar } from "../src/lib/client/thumbnail";
+import { thumbnailFallback } from "../src/lib/client/thumbnail";
 import Avatar from "../src/lib/components/Avatar.svelte";
 import PlaylistSheet from "../src/lib/components/PlaylistSheet.svelte";
 import ProfileSheet from "../src/lib/components/ProfileSheet.svelte";
@@ -594,7 +594,7 @@ const bodySwipe = {
             <!-- iframe はタッチやクリックを奪うので、上に透明な面を敷いて、カードのリンクとスライドの操作を保つ -->
             <span class="hero-shield" aria-hidden="true"></span>
           </span>
-          <span class="hero-title" use:thumbnailTintVar={video.thumbnail}>
+          <span class="hero-title">
             <span class="hero-text">
               <span class="hero-title-text">{video.title}</span>
               {#if video.tags.length > 0}
@@ -655,7 +655,7 @@ const bodySwipe = {
 
 <!--
   動画を開くと、画面全体を覆う再生画面を下からせり上げる（iOS の全画面シート、Apple TV アプリの詳細画面の作り）。
-  後ろにはサムネイルを大きくぼかして敷き、動画の色が画面に滲んでいるように見せる
+  後ろは単色にして、動画だけを見せる
 -->
 <dialog
   bind:this={dialog}
@@ -668,7 +668,6 @@ const bodySwipe = {
   onclose={closed}
 >
   {#if playing}
-    <div class="ambient" style:background-image={`url(${playing.thumbnail})`} aria-hidden="true"></div>
     <div
       class="top"
       onpointerdown={dragDown}
@@ -895,7 +894,6 @@ const bodySwipe = {
     padding: 0 0.25rem;
     border-radius: 999px;
     background: rgb(255 255 255 / 0.16);
-    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.3);
     font: 600 0.8rem/1 system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0;
@@ -962,13 +960,12 @@ const bodySwipe = {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 1.4rem;
+    border-radius: var(--radius);
     /* タイトルの面の下地。下のタイルと同じ暗いガラスと枠 */
-    background: linear-gradient(135deg, rgb(12 18 18 / 0.78), rgb(12 18 18 / 0.68));
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255 255 255 / 0.18);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+    background: var(--plate);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
     color: #fff;
     text-decoration: none;
     scroll-snap-align: start;
@@ -1016,12 +1013,9 @@ const bodySwipe = {
     inset: 0;
   }
 
-  /* サムネイルの下の情報。タイトルとラベルを出す。
-     面は下のタイルと同じく、サムネイルの代表色を透かして塗る（色が取れるまでは下地のまま）。
-     スライドごとに中身の量が違っても、下端まで同じ色にする */
+  /* サムネイルの下の情報。タイトルとラベルを出す */
   .hero-title {
     flex: 1;
-    background: rgb(var(--tint) / 0.4);
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -1172,13 +1166,11 @@ const bodySwipe = {
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
-    /* 暗いガラス（.glass）ではなく、背景が透けて見える薄いガラス。上の縁を明るくして厚みを出す */
-    background: linear-gradient(135deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.3),
-      inset 0 1px 0 rgb(255 255 255 / 0.45);
+    /* 動画のタイル（.glass）より明るい、平らなガラス */
+    background: var(--fill-hover);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 0 0 1px var(--line);
     transition: scale 160ms;
   }
 
@@ -1197,7 +1189,7 @@ const bodySwipe = {
     stroke-linejoin: round;
   }
 
-  /* 再生画面。画面全体を覆う黒い面で、下からせり上がって開き、下へ滑って閉じる。
+  /* 再生画面。画面全体を覆う単色の面で、下からせり上がって開き、下へ滑って閉じる。
      動きは iOS のシートと同じ、出だしが速くゆっくり止まるカーブ */
   .player {
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -1215,9 +1207,9 @@ const bodySwipe = {
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 1.4rem 1.4rem 0 0;
+    border-radius: 10px 10px 0 0;
     overflow: hidden;
-    background: #000;
+    background: var(--ground);
     color: var(--label);
     transition: translate 260ms var(--ease);
   }
@@ -1260,21 +1252,6 @@ const bodySwipe = {
 
   .player.closing::backdrop {
     opacity: 0;
-  }
-
-  /* サムネイルを大きくぼかした光。上ほど濃く、下へ向かって黒に溶かす */
-  .ambient {
-    position: absolute;
-    inset: 0 0 auto;
-    height: min(80dvh, 48rem);
-    background-size: cover;
-    background-position: center;
-    filter: blur(64px) saturate(1.6);
-    opacity: 0.55;
-    scale: 1.3;
-    mask-image: linear-gradient(#000 30%, transparent);
-    -webkit-mask-image: linear-gradient(#000 30%, transparent);
-    pointer-events: none;
   }
 
   /* 上の帯。下へスワイプして閉じられ、真ん中に iOS のシートと同じつまみを出す */
@@ -1361,7 +1338,7 @@ const bodySwipe = {
     /* 動画の縦横比に合わせる。スクエアの動画でも左右に黒い帯が出ない */
     aspect-ratio: var(--ratio, 1.778);
     overflow: hidden;
-    /* 透明のまま。サムネイルの上下の余白からは、後ろのぼかした背景が見える */
+    /* 透明のまま。サムネイルの上下の余白からは、後ろの面が見える */
   }
 
   /* 再生ボタンを押すまで出す、サムネイル。枠いっぱいに広げ、真ん中に再生の印を置く */
@@ -1385,8 +1362,7 @@ const bodySwipe = {
     translate: 0 -50%;
   }
 
-  /* リキッドグラスの再生ボタン。白を薄く、ぼかしを弱くして、後ろのサムネイルが透けて見えるようにし、
-     縁に細い光を乗せて浮かせる（iOS の動画プレイヤーの再生ボタンと同じくらいの透け感） */
+  /* ガラスの再生ボタン。白いサムネイルの上でも三角が見えるよう、板と同じ濃さにする */
   .poster-play {
     position: absolute;
     top: 50%;
@@ -1399,19 +1375,10 @@ const bodySwipe = {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background:
-      radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 55%),
-      radial-gradient(90% 70% at 70% 100%, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 60%),
-      rgb(255 255 255 / 0.04);
-    backdrop-filter: blur(6px) saturate(140%);
-    -webkit-backdrop-filter: blur(6px) saturate(140%);
-    box-shadow:
-      inset 0 1.5px 1px rgb(255 255 255 / 0.55),
-      inset 0 -1px 2px rgb(255 255 255 / 0.2),
-      inset 0 0 0 1px rgb(255 255 255 / 0.3),
-      inset 0 0 18px rgb(255 255 255 / 0.08),
-      0 8px 24px rgb(0 0 0 / 0.2),
-      0 1px 4px rgb(0 0 0 / 0.12);
+    background: var(--plate);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 0 1px var(--line);
     transition: transform 200ms, opacity 200ms;
     /* Chrome は、透明にした別オリジンの iframe へのクリックを YouTube が受け付けない。
        そのため、再生ボタンは本物のボタンにして、API（playVideo）で再生する */
@@ -1598,8 +1565,7 @@ const bodySwipe = {
     width: 100%;
   }
 
-  /* 「…」のメニュー。iOS 26 のメニューと同じ、大きな角丸のガラスの面を、押したボタンに重ねて膨らませる。
-     白いボタンの真上でも文字が読めるよう、裏を暗くしてから色を載せる（白の上で約 6:1） */
+  /* 「…」のメニュー。濃いガラスの板を、押したボタンに重ねて出す */
   .menu {
     position: absolute;
     z-index: 2;
@@ -1611,23 +1577,16 @@ const bodySwipe = {
     max-width: calc(100vw - 2.5rem);
     max-height: 60dvh;
     padding: 0.5rem;
-    border-radius: 1.75rem;
+    border-radius: var(--radius);
     overflow-y: auto;
     overscroll-behavior: contain;
     transform-origin: bottom right;
-    background: linear-gradient(160deg, rgb(50 50 55 / 0.86), rgb(34 34 38 / 0.9));
-    backdrop-filter: blur(28px) saturate(170%) brightness(0.65);
-    -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.65);
-    /* 縁に光が乗った細いハイライトと、面を浮かせる影 */
-    box-shadow:
-      inset 0 0.5px 0 rgb(255 255 255 / 0.42),
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
-      inset 0 0 18px rgb(255 255 255 / 0.05),
-      0 2px 8px rgb(0 0 0 / 0.25),
-      0 18px 50px rgb(0 0 0 / 0.45);
+    background: var(--plate-solid);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 32px rgb(0 0 0 / 0.4);
   }
 
-  /* 行は区切り線なしで並べ、押した行だけ丸い面で光らせる。角丸は外側の面と同心にする（1.75rem - 余白 0.5rem） */
+  /* 行は区切り線なしで並べ、押した行だけ明るくする */
   .menu-item {
     box-sizing: border-box;
     display: flex;
@@ -1637,7 +1596,7 @@ const bodySwipe = {
     min-height: 44px;
     padding: 0.5rem 0.85rem 0.5rem 0.7rem;
     border: 0;
-    border-radius: 1.25rem;
+    border-radius: 3px;
     background: none;
     color: var(--label);
     font: 400 1rem system-ui, sans-serif;
@@ -1750,8 +1709,8 @@ const bodySwipe = {
     align-self: stretch;
     margin: 1.5rem 0 0;
     padding: 0.9rem 1rem;
-    border-radius: 14px;
-    background: rgb(118 118 128 / 0.18);
+    border-radius: var(--radius);
+    background: var(--fill);
     font: 400 0.95rem/1.6 system-ui, sans-serif;
     color: rgb(235 235 245 / 0.8);
     white-space: pre-wrap;
@@ -1769,8 +1728,7 @@ const bodySwipe = {
     }
 
     .frame {
-      border-radius: 14px;
-      box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+      border-radius: var(--radius);
     }
 
     .info {
@@ -1821,23 +1779,13 @@ const bodySwipe = {
       -webkit-backdrop-filter: none;
     }
 
-    .ambient {
-      display: none;
-    }
-
     .edge {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
 
-    .menu {
-      background: rgb(44 44 46);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
     .hero {
-      background: rgb(20 28 28 / 0.92);
+      background: var(--plate-solid);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }

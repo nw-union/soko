@@ -1,7 +1,7 @@
 <script lang="ts">
 import DurationLabel from "./DurationLabel.svelte";
 import NewLabel from "./NewLabel.svelte";
-import { thumbnailFallback, thumbnailTint } from "../client/thumbnail";
+import { thumbnailFallback } from "../client/thumbnail";
 // YouTube の動画のカード（ホームの横スライド用）。上にサムネイル、下にタイトル・タグ・動画時間（視聴済みなら ▶ の代わりに緑のチェック）。
 // 押すと onplay でアプリ内再生にする。修飾キー付きは onexternal を呼んで、そのまま YouTube へ（JS が動かない場合も YouTube へ）
 let {
@@ -26,18 +26,6 @@ let {
 	onexternal: () => void;
 } = $props();
 
-// サムネイルの代表色（"r g b"）。取れるまで・取れなかったときは、これまでのガラスのまま。
-// 代表色を取る画像の読み込みが、ホームを開いた直後の画像の読み込みと競わないよう、このタイルのサムネイルが読めてから取る
-// （サムネイルは loading="lazy" なので、画面の外のタイルは、近くまでスクロールしたときになる）
-let tint = $state<string | null>(null);
-const loadTint = () => {
-	if (tint === null) thumbnailTint(thumbnail).then((color) => (tint = color));
-};
-// ハイドレーションの前に読み込みが終わっていたときは、load が来ないので、ここで拾う
-const tintWhenLoaded = (img: HTMLImageElement) => {
-	if (img.complete && img.naturalWidth > 0) loadTint();
-};
-
 const click = (e: MouseEvent) => {
 	if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
 		onexternal();
@@ -48,9 +36,9 @@ const click = (e: MouseEvent) => {
 };
 </script>
 
-<a class="tile glass tile-link" class:tinted={tint} style:--tint={tint} href={url} target="_blank" rel="noopener noreferrer" onclick={click}>
+<a class="tile glass tile-link" href={url} target="_blank" rel="noopener noreferrer" onclick={click}>
   <span class="thumb">
-    <img use:thumbnailFallback use:tintWhenLoaded onload={loadTint} src={thumbnail} alt="" loading="lazy" decoding="async" />
+    <img use:thumbnailFallback src={thumbnail} alt="" loading="lazy" decoding="async" />
   </span>
   <span class="title">
     <span class="clamp">{title}</span>
@@ -73,7 +61,6 @@ const click = (e: MouseEvent) => {
     flex-direction: column;
     width: 10.5rem;
     height: 100%;
-    border-radius: 1rem;
     overflow: hidden;
     color: #fff;
     text-decoration: none;
@@ -99,14 +86,6 @@ const click = (e: MouseEvent) => {
     padding: 0.5rem 0.6rem 0.6rem;
     font: 600 0.8rem/1.35 system-ui, sans-serif;
     text-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
-  }
-
-  /* サムネイルの代表色を、タイル全体に薄く塗る（暗いガラスの上に重ねる）。
-     タイトルの面は透明なので、動画時間などがなくても、タイルの一番下まで同じ色になる */
-  .tile.tinted {
-    background:
-      linear-gradient(rgb(var(--tint) / 0.4), rgb(var(--tint) / 0.4)),
-      linear-gradient(135deg, rgb(12 18 18 / 0.55), rgb(12 18 18 / 0.4));
   }
 
   /* タイトルの下のタグ。1 行に収まらない分は省略する */

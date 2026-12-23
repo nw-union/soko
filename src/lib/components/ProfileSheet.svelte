@@ -186,19 +186,6 @@ const bodySwipe = {
 <style>
   .sheet {
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
-    /* ブロックやボタンの色。NWU ID のアカウントの画面（id の src/lib/styles/app.css）と同じ値にそろえる */
-    --ink: #f5f5f7;
-    --muted: #b9bbc3;
-    --danger: #ffb1a9;
-    --focus: #7db8ff;
-    --glass: rgb(36 38 45 / 0.56);
-    --glass-top: rgb(66 69 80 / 0.52);
-    --fill: rgb(255 255 255 / 0.1);
-    --fill-hover: rgb(255 255 255 / 0.18);
-    --line: rgb(255 255 255 / 0.15);
-    --field-line: rgb(255 255 255 / 0.42);
-    --shine: rgb(255 255 255 / 0.42);
-    --shadow: rgb(0 0 0 / 0.42);
     /* 上に残す隙間。ステータスバーの分だけ空け、奥のトップページを暗くして見せる */
     --gap: env(safe-area-inset-top);
     position: fixed;
@@ -211,10 +198,10 @@ const bodySwipe = {
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 1.4rem 1.4rem 0 0;
+    border-radius: 10px 10px 0 0;
     overflow: hidden;
     /* 手前に出る面なので、奥のトップページの色味（#2c3939）のまま暗くした色にする。黒まで落とさない */
-    background: #1a2423;
+    background: var(--ground);
     color: var(--ink);
     font:
       15px / 1.7 -apple-system,
@@ -326,32 +313,13 @@ const bodySwipe = {
 
   /* ガラスの板。id の .glass と同じ形 */
   .tile {
-    position: relative;
     min-width: 0;
     padding: 24px;
-    border-radius: 28px;
-    background: linear-gradient(165deg, var(--glass-top), var(--glass) 45%);
+    border-radius: var(--radius);
+    background: var(--plate);
     box-shadow:
-      inset 0 0 22px rgb(255 255 255 / 0.05),
-      0 14px 44px var(--shadow);
-  }
-
-  /* ガラスのふちの光。左上と右下だけが明るい */
-  .tile::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    padding: 1.5px;
-    border-radius: inherit;
-    background: linear-gradient(135deg, var(--shine), var(--line) 32%, var(--line) 68%, var(--shine));
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-    pointer-events: none;
+      inset 0 0 0 1px var(--line),
+      0 12px 28px rgb(4 9 8 / 0.4);
   }
 
   h2 {
@@ -419,7 +387,6 @@ const bodySwipe = {
     background: var(--fill);
     border: 1px solid var(--line);
     border-radius: 999px;
-    box-shadow: inset 0 1px 0 var(--shine);
     text-decoration: none;
     cursor: pointer;
     transition:

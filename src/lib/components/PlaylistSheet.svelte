@@ -272,9 +272,7 @@ const click = (e: MouseEvent, video: Video) => {
     background: rgb(255 255 255 / 0.12);
     backdrop-filter: blur(24px) saturate(1.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
-      inset 0 1px 0 rgb(255 255 255 / 0.25);
+    box-shadow: inset 0 0 0 1px var(--line);
     cursor: pointer;
     pointer-events: auto;
     transition: scale 160ms var(--ease);
@@ -395,7 +393,7 @@ const click = (e: MouseEvent, video: Video) => {
     margin: 0.75rem 0 0;
     padding: 0;
     overflow: hidden;
-    border-radius: 1.1rem;
+    border-radius: var(--radius);
     background: rgb(255 255 255 / 0.07);
     border: 1px solid rgb(255 255 255 / 0.08);
   }
@@ -444,7 +442,7 @@ const click = (e: MouseEvent, video: Video) => {
     width: var(--thumb);
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 0.6rem;
+    border-radius: 3px;
     background: rgb(255 255 255 / 0.08);
   }
 
