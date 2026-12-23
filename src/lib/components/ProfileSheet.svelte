@@ -145,7 +145,7 @@ const bodySwipe = {
 <div class="body" use:swipeToClose={bodySwipe}>
 <div class="grid">
   <!-- アイコン・名前・イメージカラー。変えるのは NWU ID のアカウントの画面（編集ボタンで開く） -->
-  <section class="tile wide profile" aria-label="プロフィール">
+  <section class="tile profile" aria-label="プロフィール">
     <Avatar name={user.name} color={user.color} image={user.image} size={4.5} />
     <div class="who">
       <p class="name">{user.name}</p>
@@ -156,12 +156,12 @@ const bodySwipe = {
 
   <!-- 新着動画の通知。使えない端末では出さない。iPhone はホーム画面に追加したアプリでだけ使える -->
   {#if push && push !== "unsupported"}
-    <section class="tile wide" aria-labelledby="push-title">
+    <section class="tile" aria-labelledby="push-title">
       <h2 id="push-title">通知</h2>
       {#if push === "needs-install"}
-        <p class="note last">ホーム画面に追加したアプリから、新着動画の通知を受け取れます。Safari の共有ボタンから「ホーム画面に追加」を選んでください。</p>
+        <p class="note">ホーム画面に追加したアプリから、新着動画の通知を受け取れます。Safari の共有ボタンから「ホーム画面に追加」を選んでください。</p>
       {:else if push === "denied"}
-        <p class="note last">通知が許可されていません。端末の「設定」で、Soko の通知を許可してください。</p>
+        <p class="note">通知が許可されていません。端末の「設定」で、Soko の通知を許可してください。</p>
       {:else}
         <label class="switch-row">
           <span class="item-name">新着動画の通知</span>
@@ -174,13 +174,11 @@ const bodySwipe = {
     </section>
   {/if}
 
-  <!-- 普段使う操作と分けるため、間隔を空けて一番下に置く -->
-  <div class="wide account">
-    <!-- soko と NWU ID の両方からログアウトする（server/id/oidc.ts） -->
-    <form method="POST" action="/auth/logout" onsubmit={signOut}>
-      <button type="submit" class="tile btn logout" disabled={signingOut}>ログアウト</button>
-    </form>
-  </div>
+  <!-- 普段使う操作と分けるため、一番下に置く -->
+  <!-- soko と NWU ID の両方からログアウトする（server/id/oidc.ts） -->
+  <form method="POST" action="/auth/logout" onsubmit={signOut}>
+    <button type="submit" class="btn logout" disabled={signingOut}>ログアウト</button>
+  </form>
 </div>
 </div>
 </dialog>
@@ -188,6 +186,19 @@ const bodySwipe = {
 <style>
   .sheet {
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    /* ブロックやボタンの色。NWU ID のアカウントの画面（id の src/lib/styles/app.css）と同じ値にそろえる */
+    --ink: #f5f5f7;
+    --muted: #b9bbc3;
+    --danger: #ffb1a9;
+    --focus: #7db8ff;
+    --glass: rgb(36 38 45 / 0.56);
+    --glass-top: rgb(66 69 80 / 0.52);
+    --fill: rgb(255 255 255 / 0.1);
+    --fill-hover: rgb(255 255 255 / 0.18);
+    --line: rgb(255 255 255 / 0.15);
+    --field-line: rgb(255 255 255 / 0.42);
+    --shine: rgb(255 255 255 / 0.42);
+    --shadow: rgb(0 0 0 / 0.42);
     /* 上に残す隙間。ステータスバーの分だけ空け、奥のトップページを暗くして見せる */
     --gap: env(safe-area-inset-top);
     position: fixed;
@@ -204,7 +215,14 @@ const bodySwipe = {
     overflow: hidden;
     /* 手前に出る面なので、奥のトップページの色味（#2c3939）のまま暗くした色にする。黒まで落とさない */
     background: #1a2423;
-    color: #f5f5f7;
+    color: var(--ink);
+    font:
+      15px / 1.7 -apple-system,
+      BlinkMacSystemFont,
+      "Hiragino Sans",
+      "Noto Sans JP",
+      "Yu Gothic UI",
+      sans-serif;
     transition: translate 260ms var(--ease);
   }
 
@@ -299,40 +317,53 @@ const bodySwipe = {
   }
 
   .grid {
-    width: min(100%, 800px);
+    width: min(100%, 520px);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
-  .wide {
-    grid-column: 1 / -1;
-  }
-
+  /* ガラスの板。id の .glass と同じ形 */
   .tile {
-    margin: 0;
-    padding: 1rem 1.1rem;
-    border-radius: 1.1rem;
+    position: relative;
     min-width: 0;
-    /* 背景より一段明るくして、階層を見せる */
-    background: rgb(255 255 255 / 0.07);
-    border: 1px solid rgb(255 255 255 / 0.08);
+    padding: 24px;
+    border-radius: 28px;
+    background: linear-gradient(165deg, var(--glass-top), var(--glass) 45%);
+    box-shadow:
+      inset 0 0 22px rgb(255 255 255 / 0.05),
+      0 14px 44px var(--shadow);
   }
 
-  /* セクションの見出し。本文より小さく薄くならないようにする */
+  /* ガラスのふちの光。左上と右下だけが明るい */
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, var(--shine), var(--line) 32%, var(--line) 68%, var(--shine));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
   h2 {
-    margin: 0 0 0.5rem;
-    font: 600 0.9rem/1.3 system-ui, sans-serif;
-    letter-spacing: 0.02em;
-    opacity: 0.85;
+    margin: 0 0 10px;
+    font-size: 17px;
+    line-height: 1.4;
   }
 
   .profile {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 16px;
   }
 
   .who {
@@ -342,103 +373,93 @@ const bodySwipe = {
 
   .name {
     margin: 0;
-    font: 700 1.25rem/1.25 system-ui, sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.4;
     overflow-wrap: anywhere;
   }
 
   /* イメージカラーのカラーコード */
-  .swatch {
-    flex: none;
-    width: 0.8rem;
-    height: 0.8rem;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
-  }
-
   .code {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0.2rem 0 0;
-    font: 500 0.8rem/1.3 system-ui, sans-serif;
-    opacity: 0.8;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
   }
 
-
-
+  .swatch {
+    flex: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--field-line);
+    border-radius: 50%;
+  }
 
   .item-name {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-weight: 600;
   }
 
-
-
-  /* ガラスのボタン。タップできる高さは 44pt 以上（HIG） */
+  /* ガラスのボタン。id の .btn と同じ形。タップできる高さは 44pt 以上（HIG） */
   .btn {
-    min-height: 44px;
-    padding: 0.55rem 1rem;
-    border: 1px solid rgb(255 255 255 / 0.3);
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.12);
-    color: #fff;
-    font: 600 0.9rem/1.2 system-ui, sans-serif;
-    cursor: pointer;
-  }
-
-
-
-  /* プロフィールの右端の編集ボタン（リンク） */
-  .edit {
-    flex: none;
-    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 20px;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink);
+    background: var(--fill);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--shine);
     text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      transform 0.15s;
   }
 
-  .btn:active:not(:disabled) {
-    background: rgb(255 255 255 / 0.22);
+  .btn:hover {
+    background: var(--fill-hover);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .btn:disabled {
     opacity: 0.5;
     cursor: default;
+    transform: none;
   }
 
-  /* ログアウトとアカウント削除。上のセクションから間隔を空ける */
-  .account {
-    display: grid;
-    gap: 0.4rem;
-    margin-top: 1rem;
-  }
-
-  .logout:active:not(:disabled) {
-    background: rgb(255 255 255 / 0.14);
+  /* プロフィールの右端の編集ボタン（リンク） */
+  .edit {
+    flex: none;
   }
 
   .logout {
-    padding: 0.9rem;
-    color: #ff9a9a;
-    border-radius: 1.1rem;
-    background: rgb(255 255 255 / 0.07);
-    border-color: rgb(255 255 255 / 0.08);
+    width: 100%;
   }
-
-
 
   .note {
-    margin: 0 0 0.6rem;
-    font: 400 0.85rem/1.5 system-ui, sans-serif;
-    opacity: 0.85;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
   }
-
-  .note.last {
-    margin-bottom: 0;
-  }
-
 
   /* 通知のオン・オフ。行全体を押せるようにし、高さは 44pt 以上（HIG） */
   .switch-row {
@@ -495,52 +516,24 @@ const bodySwipe = {
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .btn,
     .switch,
     .switch::before {
       transition: none;
     }
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   .error {
-    margin: 0.6rem 0 0;
-    color: #ffb3b3;
-    font: 500 0.85rem/1.5 system-ui, sans-serif;
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--danger);
   }
 
-  /* 「コントラストを上げる」設定のときは、薄い文字を白にする */
+  /* 「コントラストを上げる」設定のときは、ふちを明るくし、薄い文字を白にする */
   @media (prefers-contrast: more) {
-    .tile,
-    .logout {
-      border-color: rgb(255 255 255 / 0.4);
-    }
-
-    h2,
-    .code,
-    .note {
-      opacity: 1;
+    .sheet {
+      --line: rgb(255 255 255 / 0.4);
+      --muted: var(--ink);
     }
   }
 
