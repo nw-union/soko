@@ -2,28 +2,28 @@
 import { useRouter, useShared } from "@void/svelte";
 import { onMount } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
-import type { Props } from "./index.server";
-import { syncBadge } from "../src/lib/client/push";
-import { splitLinks } from "../src/lib/client/link";
 import {
 	previewUrl,
 	shortUrl,
 	studioUrl,
 	tileThumbnailUrl,
 } from "../lib/youtube.ts";
-import { thumbnailFallback } from "../src/lib/client/thumbnail";
-import Avatar from "../src/lib/components/Avatar.svelte";
-import PlaylistSheet from "../src/lib/components/PlaylistSheet.svelte";
-import ProfileSheet from "../src/lib/components/ProfileSheet.svelte";
+import { splitLinks } from "../src/lib/client/link";
+import { syncBadge } from "../src/lib/client/push";
 import { swipeToClose } from "../src/lib/client/swipe-to-close";
-import DurationLabel from "../src/lib/components/DurationLabel.svelte";
-import NewLabel from "../src/lib/components/NewLabel.svelte";
-import VideoTile from "../src/lib/components/VideoTile.svelte";
+import { thumbnailFallback } from "../src/lib/client/thumbnail";
 import {
 	isPlayingState,
 	type YouTubePlayer,
 	youtubePlayer,
 } from "../src/lib/client/youtube-player";
+import Avatar from "../src/lib/components/Avatar.svelte";
+import DurationLabel from "../src/lib/components/DurationLabel.svelte";
+import NewLabel from "../src/lib/components/NewLabel.svelte";
+import PlaylistSheet from "../src/lib/components/PlaylistSheet.svelte";
+import ProfileSheet from "../src/lib/components/ProfileSheet.svelte";
+import VideoTile from "../src/lib/components/VideoTile.svelte";
+import type { Props } from "./index.server";
 
 let { newVideos, randomVideos, playlists }: Props = $props();
 
