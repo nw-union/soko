@@ -1,4 +1,4 @@
-// iOS アプリ（nw-union/soko-app）に、ブラウザで作ったログインのセッションを渡すためのコード。
+// iOS アプリ（nw-union/SokoApp）に、ブラウザで作ったログインのセッションを渡すためのコード。
 // アプリは ASWebAuthenticationSession で /app/authorize を開き、戻り先の URL でコードを受け取って、POST /api/app/session で Cookie に換える。
 // コードはセッションと PKCE の challenge を SESSION_SECRET で暗号化したもので、DB には置かない。
 // 戻り先の URL を横取りされても、verifier を持つアプリでなければ使えない
@@ -6,7 +6,7 @@ import { bytesToBase64url } from "@nw-union/nw-utils/lib/url";
 import type { Cipher } from "../../adapter/crypto/cipher.ts";
 import type { SessionDto } from "../../domain/Member/api.ts";
 
-/** アプリの戻り先（soko-app の Soko/Net/Login.swift と同じ値） */
+/** アプリの戻り先（SokoApp の SokoApp/Net/Login.swift と同じ値） */
 export const APP_CALLBACK_URL = "net.nw-union.soko://auth";
 
 /** コードの寿命。アプリは受け取ってすぐに使う */
