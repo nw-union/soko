@@ -11,7 +11,7 @@ import {
 import { splitLinks } from "../src/lib/client/link";
 import { syncBadge } from "../src/lib/client/push";
 import { swipeToClose } from "../src/lib/client/swipe-to-close";
-import { thumbnailFallback } from "../src/lib/client/thumbnail";
+import { thumbnailFallback, thumbnailTintVar } from "../src/lib/client/thumbnail";
 import {
 	isPlayingState,
 	type YouTubePlayer,
@@ -594,7 +594,7 @@ const bodySwipe = {
             <!-- iframe はタッチやクリックを奪うので、上に透明な面を敷いて、カードのリンクとスライドの操作を保つ -->
             <span class="hero-shield" aria-hidden="true"></span>
           </span>
-          <span class="hero-title">
+          <span class="hero-title" use:thumbnailTintVar={video.thumbnail}>
             <span class="hero-text">
               <span class="hero-title-text">{video.title}</span>
               {#if video.tags.length > 0}
@@ -1013,9 +1013,10 @@ const bodySwipe = {
     inset: 0;
   }
 
-  /* サムネイルの下の情報。タイトルとラベルを出す */
+  /* サムネイルの下の情報。タイトルとラベルを出す。サムネイルの代表色（--tint）を薄く塗る。取れるまでは透明 */
   .hero-title {
     flex: 1;
+    background: rgb(var(--tint) / 0.4);
     display: flex;
     align-items: center;
     gap: 1rem;

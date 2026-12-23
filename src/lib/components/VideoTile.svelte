@@ -1,5 +1,5 @@
 <script lang="ts">
-import { thumbnailFallback } from "../client/thumbnail";
+import { thumbnailFallback, thumbnailTint } from "../client/thumbnail";
 import DurationLabel from "./DurationLabel.svelte";
 import NewLabel from "./NewLabel.svelte";
 
@@ -27,6 +27,18 @@ let {
 	onexternal: () => void;
 } = $props();
 
+// サムネイルの代表色（"r g b"）。取れるまで・取れなかったときは、色のないガラスのまま。
+// 代表色を取る画像の読み込みが、ホームを開いた直後の画像の読み込みと競わないよう、このタイルのサムネイルが読めてから取る
+// （サムネイルは loading="lazy" なので、画面の外のタイルは、近くまでスクロールしたときになる）
+let tint = $state<string | null>(null);
+const loadTint = () => {
+	if (tint === null) thumbnailTint(thumbnail).then((color) => (tint = color));
+};
+// ハイドレーションの前に読み込みが終わっていたときは、load が来ないので、ここで拾う
+const tintWhenLoaded = (img: HTMLImageElement) => {
+	if (img.complete && img.naturalWidth > 0) loadTint();
+};
+
 const click = (e: MouseEvent) => {
 	if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
 		onexternal();
@@ -37,9 +49,9 @@ const click = (e: MouseEvent) => {
 };
 </script>
 
-<a class="tile glass tile-link" href={url} target="_blank" rel="noopener noreferrer" onclick={click}>
+<a class="tile glass tile-link" class:tinted={tint} style:--tint={tint} href={url} target="_blank" rel="noopener noreferrer" onclick={click}>
   <span class="thumb">
-    <img use:thumbnailFallback src={thumbnail} alt="" loading="lazy" decoding="async" />
+    <img use:thumbnailFallback use:tintWhenLoaded onload={loadTint} src={thumbnail} alt="" loading="lazy" decoding="async" />
   </span>
   <span class="title">
     <span class="clamp">{title}</span>
@@ -87,6 +99,19 @@ const click = (e: MouseEvent) => {
     padding: 0.5rem 0.6rem 0.6rem;
     font: 600 0.8rem/1.35 system-ui, sans-serif;
     text-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  }
+
+  /* サムネイルの代表色を、タイル全体に薄く塗る（ガラスの板の上に重ねる）。
+     タイトルの面は透明なので、動画時間などがなくても、タイルの一番下まで同じ色になる */
+  .tile.tinted {
+    background: linear-gradient(rgb(var(--tint) / 0.4), rgb(var(--tint) / 0.4)), var(--plate);
+  }
+
+  /* 透けない板にする設定（glass.css）では、色の下地も透けない板にする */
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .tile.tinted {
+      background: linear-gradient(rgb(var(--tint) / 0.4), rgb(var(--tint) / 0.4)), var(--plate-solid);
+    }
   }
 
   /* タイトルの下のタグ。1 行に収まらない分は省略する */
