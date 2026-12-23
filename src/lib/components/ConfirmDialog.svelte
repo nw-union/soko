@@ -56,11 +56,11 @@ const finish = (ok: boolean) => {
     box-sizing: border-box;
     width: min(100vw - 2.5rem, 20rem);
     padding: 1.25rem 1.25rem 1rem;
-    border: 1px solid rgb(255 255 255 / 0.18);
-    border-radius: 1.25rem;
-    background: #2a2a2e;
-    color: #fff;
-    box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--plate-solid);
+    color: var(--ink);
+    box-shadow: 0 14px 32px rgb(0 0 0 / 0.4);
     text-align: center;
   }
 

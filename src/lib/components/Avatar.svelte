@@ -39,10 +39,9 @@ const src = $derived(image && image !== failed ? image : null);
     border-radius: 50%;
     border: calc(var(--size) * 0.0525) solid var(--ring);
     background: rgb(0 0 0 / 0.45);
-    color: #fff;
+    color: var(--ink);
     font: 600 calc(var(--size) * 0.42) / 1 system-ui, sans-serif;
     text-shadow: none;
-    box-shadow: 0 0 calc(var(--size) * 0.4) color-mix(in srgb, var(--ring) 45%, transparent);
     overflow: hidden;
   }
 
