@@ -1,7 +1,7 @@
 // ログイン（NWU ID の OIDC）のミドルウェア。
 // 1. 書き込みのリクエスト（POST など）は、soko 自身の画面からのものだけを受け付ける（CSRF）
 // 2. セッションの Cookie を読んで、ログイン中のメンバーを Context に置く（server/http/session.ts の getMember）
-// 3. Cookie の値が古ければ（5 分）、ページを開いたときだけ id から取り直す（domain/Member/workflow/session.ts）
+// 3. Cookie の値が古ければ（5 分）、ページを開いたとき（と iOS アプリのホーム）だけ id から取り直す（domain/Member/workflow/session.ts）
 // 4. アプリのページは、ログインしていなければ /auth/login（→ id）へ送る
 import { match } from "@nw-union/nw-utils/lib/match";
 import type { Context } from "hono";
@@ -49,6 +49,9 @@ const isPublic = (path: string) =>
 const skipsCsrf = (path: string) =>
   path === "/api/mcp" || path === "/api/id/events";
 
+// セッションを取り直す API。iOS アプリはページを開かないので、ホームを読むときに取り直す（routes/api/app/home.ts）
+const APP_HOME_PATH = "/api/app/home";
+
 // soko 自身の画面からのリクエストか（Sec-Fetch-Site、なければ Origin で見る）
 const isSameOrigin = (c: Context) => {
   const site = c.req.header("sec-fetch-site");
@@ -72,8 +75,10 @@ export default defineMiddleware(async (c, next) => {
   let member: SessionDto | null = await readSessionCookie(c, cipher, now);
   const isPage = c.req.method === "GET" && !isPublic(path);
 
-  // Cookie の値が古い: ページを開いたときだけ id から取り直す（API は古いまま受け付ける）
-  if (member && cipher && isPage && member.freshUntil <= now) {
+  // Cookie の値が古い: ページを開いたとき（とアプリのホーム）だけ id から取り直す（ほかの API は古いまま受け付ける）
+  const refreshes =
+    isPage || (c.req.method === "GET" && path === APP_HOME_PATH);
+  if (member && cipher && refreshes && member.freshUntil <= now) {
     startTime(c, "refresh");
     const r = await container().memberUsecase.refreshSession({
       sessionId: member.sessionId,
