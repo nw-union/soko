@@ -44,7 +44,9 @@ NWU の創作を「置く」場所
 | `ID_CLIENT_ID`・`ID_CLIENT_SECRET` | id に登録した soko のクライアント（id の `bun scripts/register-client.mjs soko --remote` が作る） |
 | `SESSION_SECRET` | 暗号化の鍵（`bun scripts/generate-session-secret.mjs \| bunx void secret put SESSION_SECRET`） |
 
-ローカルで手元の id とつなぐ: soko を `http://127.0.0.1:5174` で起動し（`bunx vp dev --host 127.0.0.1 --port 5174`）、id で `bun scripts/register-client.mjs soko` を実行して、`.env` に上の 4 つを入れる。id の better-auth は web のクライアントに http の戻り先を許さないので、id の `auth.ts` の `oauthProvider` に `allowInsecureRedirectUri` が要る。
+ローカル（`bun run dev`）: `ID_CLIENT_ID` と `ID_CLIENT_SECRET` がどちらも未設定なら、id のモック（`adapter/id/mock.ts`）を使い、決まったメンバー（ローカル太郎）として自動でログインする。`SESSION_SECRET` も要らない。切り替えは `server/container.ts` で、本番のビルドにはモックが入らない。
+
+ローカルで手元の id とつなぐ（ログインの流れそのものを確かめるとき）: soko を `http://127.0.0.1:5174` で起動し（`bunx vp dev --host 127.0.0.1 --port 5174`）、id で `bun scripts/register-client.mjs soko` を実行して、`.env` に上の 4 つを入れる。id の better-auth は web のクライアントに http の戻り先を許さないので、id の `auth.ts` の `oauthProvider` に `allowInsecureRedirectUri` が要る。
 
 <br />
 

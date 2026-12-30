@@ -11,7 +11,8 @@ export default defineEnv({
   // ログインは NWU ID（id.nw-union.net）の OIDC（server/id/oidc.ts）。未設定なら https://id.nw-union.net。
   // ローカルで手元の id とつなぐときは http://localhost:5173 など
   ID_ORIGIN: string().optional(),
-  // id に登録した soko のクライアント（id の scripts/register-client.mjs が作る）。未設定ならログインできない
+  // id に登録した soko のクライアント（id の scripts/register-client.mjs が作る）。未設定ならログインできない。
+  // 開発サーバー（vp dev）では、どちらも未設定なら id のモック（adapter/id/mock.ts）でログインする
   ID_CLIENT_ID: string().optional(),
   ID_CLIENT_SECRET: string().optional(),
   // セッションの Cookie と、DB に置く id のトークンを暗号化する鍵（32 バイトの base64url。scripts/generate-session-secret.mjs で作る）。
