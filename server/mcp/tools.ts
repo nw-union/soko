@@ -11,7 +11,7 @@ import { match } from "@nw-union/nw-utils/lib/match";
 import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";
 import { z } from "zod";
 import type { ContentUsecase, NewSyncedEvt } from "../../domain/Content/api.ts";
-import type { AppError } from "../../domain/shared/error.ts";
+import { type AppError, INTERNAL_MESSAGE } from "../../domain/shared/error.ts";
 import type { McpPrincipal } from "./auth.ts";
 import {
   type CheckRateLimit,
@@ -19,7 +19,7 @@ import {
   MCP_LIMITS,
   type RateLimit,
 } from "./rate-limit.ts";
-import { INTERNAL_MESSAGE, toolAppError, toolError, toolOk } from "./result.ts";
+import { toolAppError, toolError, toolOk } from "./result.ts";
 import type { McpScope } from "./scope.ts";
 import { toMcpHomeFeed } from "./view.ts";
 

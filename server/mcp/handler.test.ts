@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { Logger } from "@nw-union/nw-utils";
 import { errAsync, okAsync } from "@nw-union/nw-utils/lib/rslt/testing";
-import { DatabaseError, ValidationError } from "../../domain/shared/error.ts";
+import {
+  DatabaseError,
+  INTERNAL_MESSAGE,
+  ValidationError,
+} from "../../domain/shared/error.ts";
 import type { McpPrincipal } from "./auth.ts";
 import { handleMcpRequest } from "./handler.ts";
-import { INTERNAL_MESSAGE } from "./result.ts";
 import type { McpToolDeps } from "./tools.ts";
 
 // ----------------------------------------------------------------------------

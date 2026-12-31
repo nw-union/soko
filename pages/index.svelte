@@ -27,6 +27,9 @@ import type { Props } from "./index.server";
 
 let { newVideos, randomVideos, playlists }: Props = $props();
 
+const prefersReducedMotion = () =>
+	matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const router = useRouter();
 const user = useShared().auth.user;
 
@@ -113,9 +116,7 @@ $effect(() => {
 	if (slideIndex(slides) === index) return;
 	slides.scrollTo({
 		left: index * slideStep(slides),
-		behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-			? "auto"
-			: "smooth",
+		behavior: prefersReducedMotion() ? "auto" : "smooth",
 	});
 });
 
@@ -128,7 +129,7 @@ let previewReadyId = $state<string | null>(null);
 let previewId = $state<string | null>(null);
 
 onMount(() => {
-	previewOn = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+	previewOn = !prefersReducedMotion();
 });
 
 // 選ぶ動画が替わったら、前の動画の「再生中」を捨てる（黒い枠だけが見えないように）
@@ -183,7 +184,7 @@ let holdingSlides = false;
 
 $effect(() => {
 	if (!hero || playing || playlistOpen || autoSlideStopped) return;
-	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+	if (prefersReducedMotion()) return;
 	const next = slideList[(slideList.indexOf(hero) + 1) % slideList.length];
 	const timer = setInterval(() => {
 		if (!document.hidden && !holdingSlides) selectedNewId = next.youtubeId;
@@ -318,7 +319,7 @@ let closing = $state(false);
 
 const close = () => {
 	if (!dialog?.open || closing) return;
-	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	if (prefersReducedMotion()) {
 		dialog.close();
 		return;
 	}
@@ -332,24 +333,22 @@ const closed = () => {
 	previewReadyId = null; // プレビューは作り直されるので、再生が始まるまで隠す
 	closing = false;
 	dragY = 0;
-	openMenu = null;
+	menuOpen = false;
 };
 
 // Esc でも、すぐに消さずに滑らせて閉じる。メニューが開いていれば、まずそれを閉じる
 const cancel = (e: Event) => {
 	e.preventDefault();
-	if (openMenu) openMenu = null;
+	if (menuOpen) menuOpen = false;
 	else close();
 };
 
-// 開いているメニュー。再生速度の選択と、「…」（視聴済み・未視聴の切り替えと、リンクのコピー）
 const COPY_LABEL = "YouTube リンクをコピー";
-let openMenu = $state<"more" | null>(null);
+// 「…」のメニュー（視聴済み・未視聴の切り替え、リンクのコピー、YouTube Studio）を開いているか
+let menuOpen = $state(false);
 let copyLabel = $state(COPY_LABEL);
 
 // メニューの出入り。iOS のメニューと同じく、押したボタンの所からバネのように膨らみ、閉じるときは素早く戻る
-const prefersReducedMotion = () =>
-	window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const menuIn = (_: Element) =>
 	prefersReducedMotion()
 		? { duration: 0 }
@@ -368,14 +367,14 @@ const menuOut = (_: Element) =>
 				css: (t: number) => `opacity: ${t}; transform: scale(${0.6 + 0.4 * t});`,
 			};
 
-const toggleMenu = (menu: "more") => {
+const toggleMenu = () => {
 	copyLabel = COPY_LABEL;
-	openMenu = openMenu === menu ? null : menu;
+	menuOpen = !menuOpen;
 };
 
 const toggleWatched = () => {
 	if (playing) setWatched(playing, !isWatched(playing));
-	openMenu = null;
+	menuOpen = false;
 };
 
 // コピーできたかを少しだけ見せてから閉じる
@@ -387,7 +386,7 @@ const copyLink = async () => {
 	} catch {
 		copyLabel = "コピーできませんでした";
 	}
-	setTimeout(() => (openMenu = null), 900);
+	setTimeout(() => (menuOpen = false), 900);
 };
 
 // 再生・一時停止と再生速度。プレイヤーの準備ができたら、その動画で選べる速度を YouTube から受け取る
@@ -449,7 +448,7 @@ const holdStart = (e: PointerEvent) => {
 		if (!player || !rates.includes(BOOST_RATE)) return;
 		rateBeforeBoost = rate;
 		boosting = true;
-		openMenu = null;
+		menuOpen = false;
 		player.setPlaybackRate(BOOST_RATE);
 	}, HOLD_MS);
 };
@@ -520,7 +519,7 @@ const dragEnd = () => {
 // 動画の上は iframe がタッチを受け取るので、ここには来ない
 const bodySwipe = {
 	// メニューを開いている間と、長押しの 2 倍速の最中は閉じない
-	enabled: () => !openMenu && !closing && !boosting,
+	enabled: () => !menuOpen && !closing && !boosting,
 	onstart: (startY: number) => {
 		dragStart = startY;
 		clearTimeout(holdTimer); // 長押しの 2 倍速を始めない
@@ -731,8 +730,8 @@ const bodySwipe = {
           {/if}
           </div>
           <!-- メニューの外（動画の上も含む）を押したら閉じる -->
-          {#if openMenu}
-            <button type="button" class="menu-scrim" aria-label="メニューを閉じる" onclick={() => (openMenu = null)}></button>
+          {#if menuOpen}
+            <button type="button" class="menu-scrim" aria-label="メニューを閉じる" onclick={() => (menuOpen = false)}></button>
           {/if}
           <div class="actions">
             <a class="open" href={playing.url} target="_blank" rel="noopener noreferrer" onclick={(e) => openInYoutube(e.currentTarget)}>
@@ -743,10 +742,10 @@ const bodySwipe = {
               YouTube で開く
             </a>
             <div class="more">
-              <button type="button" class="control skip" aria-label="その他" aria-haspopup="menu" aria-expanded={openMenu === "more"} onclick={() => toggleMenu("more")}>
+              <button type="button" class="control skip" aria-label="その他" aria-haspopup="menu" aria-expanded={menuOpen} onclick={toggleMenu}>
                 <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="18.5" cy="12" r="2" /></svg>
               </button>
-              {#if openMenu === "more"}
+              {#if menuOpen}
                 <div class="menu" role="menu" aria-label="その他" in:menuIn out:menuOut>
                   <button type="button" class="menu-item" role="menuitem" onclick={toggleWatched}>
                     <span class="menu-icon">
@@ -768,7 +767,7 @@ const bodySwipe = {
                     </span>
                     {copyLabel}
                   </button>
-                  <a class="menu-item" role="menuitem" href={studioUrl(playing.youtubeId)} target="_blank" rel="noopener noreferrer" onclick={() => (openMenu = null)}>
+                  <a class="menu-item" role="menuitem" href={studioUrl(playing.youtubeId)} target="_blank" rel="noopener noreferrer" onclick={() => (menuOpen = false)}>
                     <span class="menu-icon">
                       <svg class="studio" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1L21.53 6.5V17.5L12 23L2.47 17.5V6.5ZM12 3.8L19.1 7.9V16.1L12 20.2L4.9 16.1V7.9ZM12 4.8L18.24 8.4V15.6L12 19.2L5.76 15.6V8.4ZM10 8.8V15.2L15.6 12Z" /></svg>
                     </span>
@@ -1519,11 +1518,6 @@ const bodySwipe = {
 
   .control:active {
     transform: scale(0.97);
-  }
-
-  .control:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 
   .control svg {

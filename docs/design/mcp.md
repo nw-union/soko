@@ -214,7 +214,7 @@ MCP の認可仕様でいう **リソースサーバーが soko、認可サー�
 | 401 / 403 | 401 には `WWW-Authenticate: Bearer resource_metadata="…"` を付ける（クライアントが認可の流れに入れるように）。スコープ不足は、ツールのエラーにするか、403 `insufficient_scope` にする |
 | レート制限 | D1 の `rate_limits` に固定の時間窓で数える（1 文の UPSERT。`adapter/drizzle/rate-limit.ts`）。1 人あたり 1 分に 60 回（超えたら 429 と `Retry-After`）、`sync_new_videos` は全員で 10 分に 1 回、`add_playlist` は 1 人 1 時間に 10 回（ツールのエラーにする）。数えられなかったときは止めずに通してログに残す。認証の失敗は数えない（トークンは署名付きで総当たりでは当たらず、数えると失敗のたびに D1 へ書き込むことになるため）。古い行は全件の同期の cron が消す。値は `server/mcp/rate-limit.ts` の `MCP_LIMITS` |
 | 大きさの上限 | リクエストの本文（例: 64KB）と、ツールの応答の件数（4.1）に上限を付ける。JSON-RPC のバッチは受け付けない |
-| エラーの中身 | `DatabaseError`・`StorageError`・`ExternalError` の中身は返さない（`server/http/error.ts` と同じく `logAppError` でログにだけ残し、固定の文言を返す） |
+| エラーの中身 | `DatabaseError`・`ExternalError` の中身は返さない（`server/http/error.ts` と同じく `logAppError` でログにだけ残し、固定の文言を返す） |
 
 ### 5.6 プロンプトインジェクションと情報の流出
 
@@ -292,8 +292,7 @@ adapter/drizzle/rate-limit.ts             rate_limits を 1 文で数える・�
 | :-- | :-- |
 | `ValidationError` | `isError: true`、最初の項目の文言（LLM が直して呼び直せる） |
 | `NotFoundError`・`ConflictError` | `isError: true`、文言をそのまま |
-| `ForbiddenError` | `isError: true`、文言をそのまま |
-| `DatabaseError`・`StorageError`・`ExternalError` | `isError: true`、固定の文言。中身は `logAppError` でログへ |
+| `DatabaseError`・`ExternalError` | `isError: true`、固定の文言。中身は `logAppError` でログへ |
 
 認証の失敗（トークンがない・正しくない）だけは、ツールの結果ではなく HTTP の 401 にする（クライアントが再認可の流れに入れるように）。
 

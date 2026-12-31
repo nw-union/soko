@@ -7,7 +7,6 @@
 
 <!-- Badge -->
 <p align="center">
-<a href="https://github.com/nw-union/soko/actions/workflows/void-deploy.yml"><img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/nw-union/soko/void-deploy.yml?style=flat-square&logo=github&label=deploy"></a>
 <a href="https://discord.com/channels/805068364476973076/1281497540830822473"><img alt="Discord" src="https://img.shields.io/discord/805068364476973076?style=flat-square"></a>
 </p>
 
@@ -84,6 +83,7 @@ Web 層（`pages/`・`routes/`・`middleware/`・`crons/`）は、`domain/<Conte
 | WF | `unwatch` | 視聴記録を消して未視聴に戻す |
 | Qry | `listPlaylists` | 同期の対象のプレイリストの一覧（並び順） |
 | Qry | `getHomeFeed` | ホームに並べる動画（New の候補・ランダム・プレイリストごと） |
+| Qry | `getVideoDetail` | 動画の概要欄。再生画面を開いたときに読む |
 | Qry | `getBadgeCount` | アイコンのバッジに出す、未視聴の New の本数 |
 | Qry | `countUnwatchedNew` | ユーザーごとの未視聴の New の本数（通知のバッジ用） |
 

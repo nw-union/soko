@@ -16,7 +16,7 @@
 | `domain/shared/` | コンテキストをまたいで使うドメインの概念。`error.ts`（`AppError`。判別共用体で、エラーは例外ではなく `Result` で返す）・`vo.ts`・`port.ts`（`ClockPort`・`RandomPort`） |
 | `adapter/` | Port の実装（`drizzle/`・`id/`（NWU ID の OIDC のクライアント）・`crypto/`（`SESSION_SECRET` の暗号化）・`webpush/`・`youtube/`・`system.ts`）。SQL はここにだけ書く |
 | `server/` | Web 層とドメインをつなぐもの。直下に `container.ts`（Composition Root）。`process/`（コンテキストをつなぐ流れ: `policy.ts`（ポリシー）・`sync.ts`・`notify.ts`）・`http/`（HTTP の都合: `error.ts`（AppError → HTTP）・`session.ts`（`getMember`・`requireMember`）・`session-cookie.ts`）・`id/`（NWU ID でのログイン `oidc.ts`・JWKS・id からのイベント）・`mcp/`・`log/`（ロガー） |
-| `lib/` | どの層からも（ブラウザからも）使う、アプリに依存しない汎用の関数（`youtube.ts`）。フレームワークやアプリの層を import しない（Biome で禁止している） |
+| `lib/` | どの層からも（ブラウザからも）使う、アプリに依存しない汎用の関数（`youtube.ts`・`base64url.ts`）。フレームワークやアプリの層を import しない（Biome で禁止している） |
 | `src/lib/` | ブラウザと UI のコードだけ。`components/`（Svelte のコンポーネント）・`client/`（ブラウザで動く処理: `push.ts`・`pwa.ts`・`youtube-player.ts`・`thumbnail.ts` など）・`styles/`（共通の CSS） |
 
 ### コンテキストの中身
@@ -72,7 +72,7 @@ usecase → workflow/* → api・converter・type・vo・port → shared → lib
 - 確認と書き込みを 1 文で行う必要がある操作（取り直し中の印を付ける、通知済みにする、など）は、Port の 1 メソッドにして、その契約をコメントに書く
 - drizzle の `db.batch` は `db.run(sql)` を受け付けない。複数の文は 1 つずつ実行する
 - 日時は `ClockPort`、乱数は `RandomPort` から受け取る（ドメインで `new Date()`・`Math.random()` を直接使わない）
-- ログは `server/log/log.ts` の `log()`（`@nw-union/nw-utils` の `Logger`）から出す。`console.*` を直接使わない。出力先と最小レベルは環境変数 `LOG_ADAPTER`（json / console）と `LOG_LEVEL`。DB・ストレージ・外部サービスのエラーは `logAppError`（`server/log/logger.ts`）で残し、画面には出さない
+- ログは `server/log/log.ts` の `log()`（`@nw-union/nw-utils` の `Logger`）から出す。`console.*` を直接使わない。出力先と最小レベルは環境変数 `LOG_ADAPTER`（json / console）と `LOG_LEVEL`。DB・外部サービスのエラーは `logAppError`（`server/log/logger.ts`）で残し、画面には出さない
 - Result は `@nw-union/nw-utils/lib/rslt` を使う（neverthrow は使わない）。`ResultAsync` は `Promise<Result>` なので、つなぐときは `stepAsync`（値を変えない処理は `throughAsync`）、まとめるときは `sequence`・`sequenceAsync`・`collect`、Web 層で取り出すときは `server/http/error.ts` の `respond`・`valueOrThrow` を使う
 - http(s) の URL かの判定（`isHttpUrl`）と base64url の変換は `@nw-union/nw-utils/lib/url` を使う（ブラウザからも使える）
 - パターンマッチは `@nw-union/nw-utils/lib/match` の `match` を使う（ts-pattern は使わない）。Result の成功・失敗で分けるときも `isErr` の if ではなく `match(r).ok(...).err(...).exhaustive()` で書く

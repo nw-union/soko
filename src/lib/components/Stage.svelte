@@ -87,7 +87,6 @@ onMount(() => {
 
   /* iOS / iPadOS では、基準の文字サイズを「設定 > 画面表示と明るさ > テキストサイズ」（Dynamic Type）に合わせる。
      文字やタイルの大きさは rem で指定しているので、全体がこれに合わせて拡大・縮小する。
-     ログイン画面など、共通レイアウトを使わない画面にも効くよう、どの画面も使うこの背景に置く。
      macOS の Safari では基準が 13px と小さくなるので、タッチ端末（-webkit-touch-callout が使える）だけに限る */
   @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
     :global(html) {

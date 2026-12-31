@@ -51,7 +51,6 @@ describe("verifyIdEvent", () => {
     expect(await verify(await sign())).toEqual({
       type: "UserDeleted",
       userId: "user1",
-      jti: "j1",
     });
   });
 

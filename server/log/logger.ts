@@ -16,7 +16,7 @@ export const newLogger = (adapter?: string, level?: string): Logger => {
 };
 
 /**
- * 内部のエラー（DB・ストレージ・外部サービス）をログに残す. 画面には出さない.
+ * 内部のエラー（DB・外部サービス）をログに残す. 画面には出さない.
  * nw-utils のロガーは nw-utils のエラーを受け取るので, システム起因の SystemError にして, 元の例外のスタックを付ける
  */
 export const logAppError = (log: Logger, e: AppError) => {

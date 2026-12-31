@@ -5,12 +5,11 @@ import type { Logger } from "@nw-union/nw-utils";
 import { match } from "@nw-union/nw-utils/lib/match";
 import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";
 import type { MemberStatusView } from "../../domain/Member/api.ts";
-import type { AppError } from "../../domain/shared/error.ts";
+import { type AppError, INTERNAL_MESSAGE } from "../../domain/shared/error.ts";
 import { logAppError } from "../log/logger.ts";
 import { type McpPrincipal, parseBearer } from "./auth.ts";
 import { bearerChallenge, MAX_BODY_BYTES } from "./http.ts";
 import { type CheckRateLimit, MCP_LIMITS } from "./rate-limit.ts";
-import { INTERNAL_MESSAGE } from "./result.ts";
 
 export type GateRequest = {
   // このサーバーの origin（https://soko.nw-union.net など）

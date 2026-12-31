@@ -3,12 +3,13 @@
 import { match, P } from "@nw-union/nw-utils/lib/match";
 import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";
 import type { Context } from "hono";
-import { type AppError, validationMessage } from "../../domain/shared/error.ts";
+import {
+  type AppError,
+  INTERNAL_MESSAGE,
+  validationMessage,
+} from "../../domain/shared/error.ts";
 import { log } from "../log/log.ts";
 import { logAppError } from "../log/logger.ts";
-
-const INTERNAL_MESSAGE =
-  "サーバーでエラーが発生しました。時間をおいて、もう一度お試しください";
 
 export const errorResponse = (c: Context, e: AppError) =>
   match(e)
@@ -16,11 +17,8 @@ export const errorResponse = (c: Context, e: AppError) =>
       c.json({ message: validationMessage(e) }, 400),
     )
     .with({ type: "NotFoundError" }, (e) => c.json({ message: e.message }, 404))
-    .with({ type: "ForbiddenError" }, (e) =>
-      c.json({ message: e.message, code: e.code }, 403),
-    )
     .with({ type: "ConflictError" }, (e) => c.json({ message: e.message }, 409))
-    .with(P.union({ type: "DatabaseError" }, { type: "StorageError" }), (e) => {
+    .with({ type: "DatabaseError" }, (e) => {
       // 内部のエラーの内容は画面に出さず、ログにだけ残す
       logAppError(log(), e);
       return c.json({ message: INTERNAL_MESSAGE }, 500);
@@ -36,19 +34,13 @@ export const errorResponse = (c: Context, e: AppError) =>
  */
 export const throwError = (e: AppError): never => {
   match(e)
-    .with(
-      P.union(
-        { type: "DatabaseError" },
-        { type: "StorageError" },
-        { type: "ExternalError" },
-      ),
-      (e) => logAppError(log(), e),
+    .with(P.union({ type: "DatabaseError" }, { type: "ExternalError" }), (e) =>
+      logAppError(log(), e),
     )
     .with(
       P.union(
         { type: "ValidationError" },
         { type: "NotFoundError" },
-        { type: "ForbiddenError" },
         { type: "ConflictError" },
       ),
       () => {},

@@ -64,7 +64,7 @@ export const validateWatchedVideo = (
  * 登録日時をミリ秒にする. 読めなければ ValidationError
  */
 export const validateJoinedAt = (
-  joinedAt: Date | string | number,
+  joinedAt: string,
 ): Result<number, ValidationError> => {
   const ms = new Date(joinedAt).getTime();
   return Number.isNaN(ms)
@@ -270,7 +270,7 @@ export const newFeedWorkflow = (
      */
     getHomeFeed: ({ userId, joinedAt }) =>
       stepAsync(
-        // Step 1. バリデーション: [string, Date] -> [UserId, number]
+        // Step 1. バリデーション: [string, string] -> [UserId, number]
         sequence([newUserId(userId), validateJoinedAt(joinedAt)]),
         // Step 2. 取得: [UserId, number] -> [HomeFeedSource, number]
         ([user, joined]) =>

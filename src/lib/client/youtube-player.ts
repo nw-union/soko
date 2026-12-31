@@ -1,4 +1,4 @@
-// YouTube IFrame Player API で、埋め込みプレイヤーを外から操作する（再生・一時停止、スキップ、再生速度の変更）。
+// YouTube IFrame Player API で、埋め込みプレイヤーを外から操作する（再生・一時停止、再生速度の変更）。
 // 埋め込み URL に enablejsapi=1 が付いている必要がある。
 // https://developers.google.com/youtube/iframe_api_reference
 
@@ -9,7 +9,6 @@ export type YouTubePlayer = {
   mute(): void;
   getPlayerState(): number;
   getCurrentTime(): number;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
   getPlaybackRate(): number;
   setPlaybackRate(rate: number): void;
   getAvailablePlaybackRates(): number[];
