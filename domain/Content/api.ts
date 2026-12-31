@@ -123,8 +123,8 @@ type GetHomeFeed = (q: GetHomeFeedQuery) => ResultAsync<HomeFeedView, AppError>;
 
 export type GetHomeFeedQuery = {
   userId: string;
-  // 登録日時. これより後に投稿された動画が New
-  joinedAt: Date | string | number;
+  // 登録日時 (ISO 8601). これより後に投稿された動画が New
+  joinedAt: string;
 };
 
 export type HomeFeedView = {

@@ -3,11 +3,12 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { Logger } from "@nw-union/nw-utils";
 import { match, P } from "@nw-union/nw-utils/lib/match";
-import { type AppError, validationMessage } from "../../domain/shared/error.ts";
+import {
+  type AppError,
+  INTERNAL_MESSAGE,
+  validationMessage,
+} from "../../domain/shared/error.ts";
 import { logAppError } from "../log/logger.ts";
-
-export const INTERNAL_MESSAGE =
-  "サーバーでエラーが発生しました。時間をおいて、もう一度お試しください";
 
 /** 成功: 構造化した値と、同じ内容の JSON の文字列（structuredContent を読まないクライアント向け） */
 export const toolOk = (value: Record<string, unknown>): CallToolResult => ({
@@ -24,20 +25,11 @@ export const toolError = (message: string): CallToolResult => ({
 export const toolAppError = (log: Logger, e: AppError): CallToolResult =>
   match(e)
     .with({ type: "ValidationError" }, (e) => toolError(validationMessage(e)))
-    .with(
-      P.union(
-        { type: "NotFoundError" },
-        { type: "ForbiddenError" },
-        { type: "ConflictError" },
-      ),
-      (e) => toolError(e.message),
+    .with(P.union({ type: "NotFoundError" }, { type: "ConflictError" }), (e) =>
+      toolError(e.message),
     )
     .with(
-      P.union(
-        { type: "DatabaseError" },
-        { type: "StorageError" },
-        { type: "ExternalError" },
-      ),
+      P.union({ type: "DatabaseError" }, { type: "ExternalError" }),
       (e) => {
         logAppError(log, e);
         return toolError(INTERNAL_MESSAGE);

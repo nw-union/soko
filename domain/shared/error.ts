@@ -18,28 +18,9 @@ export { NotFoundError, ValidationError } from "@nw-union/nw-utils/lib/err";
 export type AppError =
   | ValidationError
   | NotFoundError
-  | ForbiddenError
   | ConflictError
   | DatabaseError
-  | StorageError
   | ExternalError;
-
-/**
- * 権限が足りない時のエラー (ログインし直したばかりのセッションが必要な操作, など)
- *
- * code は画面が分岐に使う識別子 (例: SESSION_NOT_FRESH)
- */
-export class ForbiddenError extends BaseError {
-  get type() {
-    return "ForbiddenError" as const;
-  }
-  readonly code?: string;
-
-  constructor(message: string, code?: string) {
-    super(message);
-    this.code = code;
-  }
-}
 
 /**
  * 今の状態では受け付けられない時のエラー (プレイリストが既に登録されている, など)
@@ -66,19 +47,6 @@ export class DatabaseError extends BaseError {
 }
 
 /**
- * ストレージ (R2) 関連の致命的なエラー
- */
-export class StorageError extends BaseError {
-  get type() {
-    return "StorageError" as const;
-  }
-
-  constructor(message: string, cause?: unknown) {
-    super(message, [], cause);
-  }
-}
-
-/**
  * 外部のサービス (YouTube Data API など) 関連のエラー
  */
 export class ExternalError extends BaseError {
@@ -96,3 +64,9 @@ export class ExternalError extends BaseError {
  */
 export const validationMessage = (e: ValidationError): string =>
   e.details[0] ?? e.message;
+
+/**
+ * 内部のエラー (DB・外部のサービス) のときに見せる文言. エラーの中身は見せず, ログにだけ残す
+ */
+export const INTERNAL_MESSAGE =
+  "サーバーでエラーが発生しました。時間をおいて、もう一度お試しください";

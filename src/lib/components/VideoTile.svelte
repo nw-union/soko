@@ -3,7 +3,7 @@ import { thumbnailFallback, thumbnailTint } from "../client/thumbnail";
 import DurationLabel from "./DurationLabel.svelte";
 import NewLabel from "./NewLabel.svelte";
 
-// YouTube の動画のカード（ホームの横スライド用）。上にサムネイル、下にタイトル・タグ・動画時間（視聴済みなら ▶ の代わりに緑のチェック）。
+// YouTube の動画のカード（ホームの横スライド用）。上にサムネイル、下にタイトル・タグ・動画時間（視聴済みなら、その左に緑のチェック）。
 // 押すと onplay でアプリ内再生にする。修飾キー付きは onexternal を呼んで、そのまま YouTube へ（JS が動かない場合も YouTube へ）
 let {
 	url,

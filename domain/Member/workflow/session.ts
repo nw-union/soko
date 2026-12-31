@@ -30,7 +30,6 @@ import {
 // ----------------------------------------------------------------------------
 // 依存
 // ----------------------------------------------------------------------------
-type SessionRepository = SessionRepositoryPort;
 type MemberRepository = Pick<MemberRepositoryPort, "upsertMember">;
 
 // ----------------------------------------------------------------------------
@@ -54,9 +53,6 @@ const NAMELESS = "メンバー";
 // ----------------------------------------------------------------------------
 // Step
 // ----------------------------------------------------------------------------
-const invalidClaims = (message: string): ValidationError =>
-  new ValidationError(message);
-
 /**
  * ID トークンのクレームから, 画面に出すプロフィールを作る.
  * sub と joined_at (id 独自のクレーム) は必須. 色と画像は画面に出してよい値にする (style・src に埋め込むため)
@@ -67,11 +63,11 @@ export const parseProfile = (
   const { sub, name, color, picture, joined_at } = claims;
   const userId = newUserId(sub);
   if (userId.type === "Failure")
-    return err(invalidClaims("ID トークンに sub がありません"));
+    return err(new ValidationError("ID トークンに sub がありません"));
   const joinedAt =
     typeof joined_at === "string" ? new Date(joined_at) : new Date(Number.NaN);
   if (Number.isNaN(joinedAt.getTime()))
-    return err(invalidClaims("ID トークンに joined_at がありません"));
+    return err(new ValidationError("ID トークンに joined_at がありません"));
   const trimmed = typeof name === "string" ? name.trim() : "";
   return ok({
     type: "MemberProfile",
@@ -112,7 +108,7 @@ export const isRefreshedSince = (session: Session, issuedAt: number): boolean =>
 // 実装
 // ----------------------------------------------------------------------------
 export const newSessionWorkflow = (
-  sessions: SessionRepository,
+  sessions: SessionRepositoryPort,
   members: MemberRepository,
   idp: IdProviderPort,
   clock: ClockPort,
@@ -157,11 +153,11 @@ export const newSessionWorkflow = (
       (profile) =>
         profile.userId === session.userId
           ? ok(profile)
-          : err(invalidClaims("ID トークンの sub がセッションと違います")),
+          : err(
+              new ValidationError("ID トークンの sub がセッションと違います"),
+            ),
       // Step 2. セッションの作り直し: MemberProfile -> Session
-      (profile) => ({
-        ...createSession(session.id, tokens, profile, now),
-      }),
+      (profile) => createSession(session.id, tokens, profile, now),
       // Step 3. DB 保存
       async (s) => {
         const saved = await sessions.saveRefreshed(s.id, {

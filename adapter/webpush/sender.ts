@@ -1,11 +1,10 @@
 // Web Push の送信。npm の web-push は Node の crypto に依存して Workers で動かないので、
-// WebCrypto だけで書く。暗号化は RFC 8291（aes128gcm）、送信者の認証は RFC 8292（VAPID）。
-// encrypt 以降は src/lib/web-push.ts から移したもの
-import { match } from "@nw-union/nw-utils/lib/match";
+// WebCrypto だけで書く。暗号化は RFC 8291（aes128gcm）、送信者の認証は RFC 8292（VAPID）
 import { rslt, stepAsync } from "@nw-union/nw-utils/lib/rslt";
-import { base64urlToBytes, bytesToBase64url } from "@nw-union/nw-utils/lib/url";
+import { bytesToBase64url } from "@nw-union/nw-utils/lib/url";
 import type { PushSenderPort } from "../../domain/Notification/port.ts";
 import type { VapidKeys } from "../../domain/Notification/type.ts";
+import { decodeBase64url } from "../../lib/base64url.ts";
 
 type PushSubscriptionKeys = {
   endpoint: string;
@@ -28,15 +27,6 @@ const concat = (...parts: Bytes[]) => {
 
 const text = (value: string) => new TextEncoder().encode(value);
 
-// 鍵を読む。壊れていれば例外にする（webPushSender の tryAsync で Failure になる）
-const decodeKey = (value: string): Bytes =>
-  match(base64urlToBytes(value))
-    .ok((bytes) => bytes)
-    .err((e) => {
-      throw e;
-    })
-    .exhaustive();
-
 const hmac = async (key: Bytes, data: Bytes) => {
   const k = await crypto.subtle.importKey(
     "raw",
@@ -56,8 +46,8 @@ const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, length: number) => {
 
 // RFC 8291: 端末の公開鍵と auth で、本文を暗号化する（レコードは 1 つ）
 const encrypt = async (sub: PushSubscriptionKeys, payload: Bytes) => {
-  const uaPublic = decodeKey(sub.p256dh);
-  const authSecret = decodeKey(sub.auth);
+  const uaPublic = decodeBase64url(sub.p256dh);
+  const authSecret = decodeBase64url(sub.auth);
   const uaKey = await crypto.subtle.importKey(
     "raw",
     uaPublic,
@@ -114,7 +104,7 @@ const encrypt = async (sub: PushSubscriptionKeys, payload: Bytes) => {
 
 // RFC 8292: プッシュサービスの origin 宛ての、ES256 で署名した JWT
 const vapidAuthorization = async (endpoint: string, vapid: VapidKeys) => {
-  const publicKey = decodeKey(vapid.publicKey);
+  const publicKey = decodeBase64url(vapid.publicKey);
   const key = await crypto.subtle.importKey(
     "jwk",
     {
@@ -147,13 +137,14 @@ const vapidAuthorization = async (endpoint: string, vapid: VapidKeys) => {
   return `vapid t=${unsigned}.${bytesToBase64url(signature)}, k=${vapid.publicKey}`;
 };
 
+// 端末がオフラインのとき、プッシュサービスが預かっておく秒数
+const TTL_SECONDS = 24 * 60 * 60;
+
 // 1 件送る。プッシュサービスの応答をそのまま返す（404 / 410 は購読が無効になったという意味）
 export const sendPush = async (
   sub: PushSubscriptionKeys,
   payload: object,
   vapid: VapidKeys,
-  // 端末がオフラインのとき、プッシュサービスが預かっておく秒数
-  ttl = 24 * 60 * 60,
 ) =>
   fetch(sub.endpoint, {
     method: "POST",
@@ -161,7 +152,7 @@ export const sendPush = async (
       Authorization: await vapidAuthorization(sub.endpoint, vapid),
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      TTL: String(ttl),
+      TTL: String(TTL_SECONDS),
       Urgency: "normal",
     },
     body: await encrypt(sub, text(JSON.stringify(payload))),

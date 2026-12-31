@@ -203,7 +203,7 @@ describe("getHomeFeed", () => {
     // Act:
     const actual = await newFeedFakes().qs.getHomeFeed({
       userId: "user1",
-      joinedAt: new Date("2026-10-01T00:00:00Z"),
+      joinedAt: "2026-10-01T00:00:00Z",
     });
 
     // Assert:
@@ -507,8 +507,7 @@ describe("validateWatchedVideo", () => {
 });
 
 describe("validateJoinedAt", () => {
-  it("Date も ISO 8601 もミリ秒にする", () => {
-    expect(unwrap(validateJoinedAt(new Date(JOINED)))).toBe(JOINED);
+  it("ISO 8601 をミリ秒にする", () => {
     expect(unwrap(validateJoinedAt("2026-10-01T00:00:00Z"))).toBe(JOINED);
   });
 

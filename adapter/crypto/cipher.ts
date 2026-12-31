@@ -2,6 +2,7 @@
 // DB に置く id のトークン（adapter/drizzle/session.ts）と、セッションの Cookie（server/http/session-cookie.ts）に使う
 import { match } from "@nw-union/nw-utils/lib/match";
 import { base64urlToBytes, bytesToBase64url } from "@nw-union/nw-utils/lib/url";
+import { decodeBase64url } from "../../lib/base64url.ts";
 
 /** SESSION_SECRET を鍵にする. 32 バイトの base64url でなければ null（ログインできない） */
 export const parseSessionSecret = (
@@ -26,14 +27,6 @@ const HEADER = bytesToBase64url(
 );
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-
-const decode = (value: string): Uint8Array<ArrayBuffer> =>
-  match(base64urlToBytes(value))
-    .ok((bytes) => bytes)
-    .err((e) => {
-      throw e;
-    })
-    .exhaustive();
 
 export const newCipher = (secret: Uint8Array): Cipher => {
   // container() のたびに作られるので、鍵は初めて使うときに読み込む
@@ -79,11 +72,11 @@ export const newCipher = (secret: Uint8Array): Cipher => {
       // 自分で書いたものしか読まないので、ヘッダーは 1 通りだけ受け付ける
       if (header !== HEADER || encryptedKey !== "" || !tag || rest.length > 0)
         throw new Error("暗号文の形が違います");
-      const ivBytes = decode(iv);
-      const tagBytes = decode(tag);
+      const ivBytes = decodeBase64url(iv);
+      const tagBytes = decodeBase64url(tag);
       if (ivBytes.length !== IV_BYTES || tagBytes.length !== TAG_BYTES)
         throw new Error("暗号文の形が違います");
-      const bodyBytes = decode(body);
+      const bodyBytes = decodeBase64url(body);
       const data = new Uint8Array(bodyBytes.length + TAG_BYTES);
       data.set(bodyBytes);
       data.set(tagBytes, bodyBytes.length);

@@ -65,7 +65,7 @@ export function open() {
 const CLOSE_MS = 320;
 let closing = $state(false);
 
-const close = async () => {
+const close = () => {
 	if (!dialog?.open || closing) return;
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		dialog.close();
@@ -482,14 +482,6 @@ const bodySwipe = {
     outline-offset: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .btn,
-    .switch,
-    .switch::before {
-      transition: none;
-    }
-  }
-
   .error {
     margin: 10px 0 0;
     font-size: 13px;
@@ -509,7 +501,10 @@ const bodySwipe = {
       animation: none;
     }
 
-    .sheet {
+    .sheet,
+    .btn,
+    .switch,
+    .switch::before {
       transition: none;
     }
   }

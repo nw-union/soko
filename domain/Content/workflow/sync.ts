@@ -7,7 +7,12 @@ import {
   throughAsync,
 } from "@nw-union/nw-utils/lib/rslt";
 import type { AppError } from "../../shared/error.ts";
-import type { AllSyncedEvt, ContentUsecase, NewSyncedEvt } from "../api.ts";
+import type {
+  AllSyncedEvt,
+  ContentUsecase,
+  NewSyncedEvt,
+  SyncSkipped,
+} from "../api.ts";
 import type { ContentRepositoryPort, YoutubePort } from "../port.ts";
 import type {
   FetchedVideo,
@@ -284,16 +289,10 @@ export const newSyncWorkflow = (
    */
   const withPlaylists = <E>(
     f: (youtube: YoutubePort, lists: Playlist[]) => ResultAsync<E, AppError>,
-  ): ResultAsync<
-    E | { type: "NoApiKey" } | { type: "NoPlaylists" },
-    AppError
-  > => {
-    const youtube = yt;
-    if (!youtube) return Promise.resolve(ok({ type: "NoApiKey" as const }));
+  ): ResultAsync<E | SyncSkipped, AppError> => {
+    if (!yt) return Promise.resolve(ok({ type: "NoApiKey" as const }));
     return stepAsync(r.listPlaylists(), (lists) =>
-      lists.length === 0
-        ? ok({ type: "NoPlaylists" as const })
-        : f(youtube, lists),
+      lists.length === 0 ? ok({ type: "NoPlaylists" as const }) : f(yt, lists),
     );
   };
 
@@ -318,30 +317,28 @@ export const newSyncWorkflow = (
               ]),
               (items) => ({
                 idsByList,
-                infos,
+                renames: playlistsToRename(lists, infos),
                 fetched: toFetchedVideos(items),
               }),
             ),
           // Step 2. プレイリストの名前と説明を YouTube に合わせる
-          throughAsync(({ infos }) =>
-            inSeries(playlistsToRename(lists, infos), ({ id, info }) =>
-              r.updatePlaylistInfo(id, info),
-            ),
+          throughAsync(({ renames }) =>
+            inSeries(renames, ({ id, info }) => r.updatePlaylistInfo(id, info)),
           ),
           // Step 3. 動画を保存する (変更も直す). 保存する前に, 新しく足す動画を調べておく
-          ({ idsByList, infos, fetched }) =>
+          ({ idsByList, renames, fetched }) =>
             stepAsync(
               r.listVideoIds(),
               (stored) => ({
                 idsByList,
-                infos,
+                renames,
                 fetched,
                 addedVideoIds: newlyAddedIds(fetched, stored),
               }),
               throughAsync(() => r.upsertVideos(fetched)),
             ),
           // Step 4. 紐付けを作り直す
-          ({ idsByList, infos, fetched, addedVideoIds }) =>
+          ({ idsByList, renames, fetched, addedVideoIds }) =>
             stepAsync(
               sequenceAsync([r.listVideoIds(), r.listLinks()]),
               ([stored, current]) =>
@@ -355,14 +352,14 @@ export const newSyncWorkflow = (
               throughAsync(({ stale }) => inSeries(stale, r.deleteLinks)),
               throughAsync(({ changed }) => r.upsertLinks(changed)),
               ({ links }) => ({
-                infos,
+                renames,
                 fetched,
                 addedVideoIds,
                 links: links.length,
               }),
             ),
           // Step 5. どのプレイリストにも入っていない動画を消す (取得できた動画が 0 件なら消さない)
-          ({ infos, fetched, addedVideoIds, links }) =>
+          ({ renames, fetched, addedVideoIds, links }) =>
             stepAsync(
               canRemoveOrphans(fetched) ? r.deleteOrphanVideos() : ok(0),
               (removed): AllSyncedEvt => ({
@@ -373,7 +370,7 @@ export const newSyncWorkflow = (
                 links,
                 removed,
                 removalSkipped: !canRemoveOrphans(fetched),
-                renamed: playlistsToRename(lists, infos).length,
+                renamed: renames.length,
               }),
             ),
         ),

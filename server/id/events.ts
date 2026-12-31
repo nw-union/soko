@@ -4,7 +4,7 @@ import { type Jwks, verifyJwt } from "@nw-union/nw-utils/lib/jwt";
 import { match } from "@nw-union/nw-utils/lib/match";
 
 /** soko が受け取るイベント */
-export type IdEvent = { type: "UserDeleted"; userId: string; jti: string };
+export type IdEvent = { type: "UserDeleted"; userId: string };
 
 /**
  * SET を確かめて, イベントにする. 正しくない・知らないイベントなら null
@@ -33,7 +33,7 @@ export const verifyIdEvent = async (
       if (typeof sub !== "string" || typeof jti !== "string" || !events)
         return null;
       return `${opts.idOrigin}/events/user.deleted` in events
-        ? ({ type: "UserDeleted", userId: sub, jti } as const)
+        ? ({ type: "UserDeleted", userId: sub } as const)
         : null;
     })
     .err(() => null)
