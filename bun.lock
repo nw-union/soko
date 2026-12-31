@@ -1,14 +1,14 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "soko",
       "dependencies": {
         "@cfworker/json-schema": "^4.2.0",
         "@modelcontextprotocol/sdk": "1.32.3",
-        "@nw-union/nw-utils": "^0.1.3",
+        "@nw-union/nw-utils": "^0.2.0",
         "hono": "^4.13.28",
-        "oauth4webapi": "^3.8.9",
         "svelte": "^5.63.0",
         "zod": "^4.6.7",
       },
@@ -273,7 +273,7 @@
 
     "@noble/hashes": ["@noble/hashes@2.5.1", "", {}, "sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g=="],
 
-    "@nw-union/nw-utils": ["@nw-union/nw-utils@0.1.3", "", {}, "sha512-xano8LqIQ2Kx2zC9qpLj/s+s3N5lSFxeZR2EOsb+2QqY/lGcyV3KH07BYZl4Jm7iuhgbeVHGWo0XO7Z7yVwYGg=="],
+    "@nw-union/nw-utils": ["@nw-union/nw-utils@0.2.0", "", {}, "sha512-ciPzVl4CtLNdSmDxU2bmilpxYOsb+Hru0e/iey2+TAZuQjguejrHtyrTr8gJypgVSq+avi8SZUFtlurJxT4Deg=="],
 
     "@oxc-project/runtime": ["@oxc-project/runtime@0.163.0", "", {}, "sha512-g96nmZOYk0xnAgk7qApw880sAFKUqWn5ImOK7yBg/26LLBse9Eh1n3O9c/QZMzcRHCYJsyTDYrouFyejzBnmmA=="],
 
@@ -804,8 +804,6 @@
     "negotiator": ["negotiator@1.1.0", "", { "dependencies": { "content-type": "^2.1.0" } }, "sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg=="],
 
     "node-addon-api": ["node-addon-api@8.9.2", "", {}, "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg=="],
-
-    "oauth4webapi": ["oauth4webapi@3.8.9", "", {}, "sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A=="],
 
     "object-assign": ["object-assign@4.1.1", "", {}, "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg=="],
 

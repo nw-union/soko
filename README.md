@@ -30,7 +30,7 @@ NWU の創作を「置く」場所
 
 ログインは **NWU ID**（https://id.nw-union.net）の OIDC。soko は自前のアカウント・パスキー・招待を持たない（プロフィール・招待・パスキー・接続中のアプリは、id のアカウントの画面 `https://id.nw-union.net/#account` で扱う）。
 
-- 未ログインでページを開くと `/auth/login` → id の認可 → `/auth/callback`（`server/id/oidc.ts`。oauth4webapi で PKCE・state・nonce・ID トークンを確かめる）
+- 未ログインでページを開くと `/auth/login` → id の認可 → `/auth/callback`（`server/id/oidc.ts`。nw-utils の `lib/oidc` で PKCE・state・nonce・ID トークンを確かめる）
 - id のリフレッシュトークンと ID トークンは `sessions` に `SESSION_SECRET` で暗号化して置く。Cookie（`__Host-soko_session`）には、セッション ID と表示用の値（名前・色・アイコン・登録日）を暗号化して入れる
 - ふだんのリクエストは Cookie の復号だけ。Cookie が 5 分より古ければ、ページを開いたときにだけ id から取り直す（名前の変更・id でのログアウト・退会が、最大 5 分遅れて伝わる）
 - ログアウト（`POST /auth/logout`）は、soko のセッションを消して id のログアウト（RP-Initiated Logout）へ送る
