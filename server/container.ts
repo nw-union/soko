@@ -10,7 +10,11 @@ import { newMemberRepository } from "../adapter/drizzle/member.ts";
 import { newPushRepository } from "../adapter/drizzle/push.ts";
 import { newRateLimitRepository } from "../adapter/drizzle/rate-limit.ts";
 import { newSessionRepository } from "../adapter/drizzle/session.ts";
-import { type IdClientConfig, idIssuer } from "../adapter/id/client.ts";
+import {
+  getIdClient,
+  type IdClientConfig,
+  idIssuer,
+} from "../adapter/id/client.ts";
 import { newIdProvider } from "../adapter/id/provider.ts";
 import { cryptoRandom, systemClock } from "../adapter/system.ts";
 import { webPushSender } from "../adapter/webpush/sender.ts";
@@ -49,6 +53,12 @@ export const idClientConfig = (): IdClientConfig | null =>
       }
     : null;
 
+/** 上の設定でつなぐ OIDC のクライアント。未設定なら null */
+export const idClient = () => {
+  const cfg = idClientConfig();
+  return cfg && getIdClient(cfg);
+};
+
 /** SESSION_SECRET の暗号化。未設定（か形が違う）ならログインできない */
 export const sessionCipher = () => {
   const key = parseSessionSecret(env.SESSION_SECRET);
@@ -78,7 +88,7 @@ export const container = () => {
     memberUsecase: newMemberUsecase(
       newSessionRepository(db, sessionCipher() ?? noCipher),
       newMemberRepository(db),
-      newIdProvider(idClientConfig()),
+      newIdProvider(idClient()),
       systemClock,
       cryptoRandom,
     ),

@@ -105,6 +105,7 @@
                       "@void/**",
                       "hono",
                       "hono/**",
+                      "@nw-union/nw-utils/lib/oidc",
                       "@schema",
                       "@schema/**",
                       "better-auth",

@@ -1,17 +1,15 @@
 // NWU ID（id.nw-union.net）でのログイン（OIDC の認可コードフロー。PKCE・state・nonce）と、ログアウト（RP-Initiated Logout）。
-// 認可リクエスト・トークンの交換・ID トークンの検証は oauth4webapi に任せる。設計は id の docs/design/split-from-soko.md の 4.1
+// 認可リクエスト・トークンの交換・ID トークンの検証は nw-utils の lib/oidc に任せる。設計は id の docs/design/split-from-soko.md の 4.1
+import { match } from "@nw-union/nw-utils/lib/match";
+import { newOidcLogin, type OidcLogin } from "@nw-union/nw-utils/lib/oidc";
+import { rslt, stepAsync } from "@nw-union/nw-utils/lib/rslt";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import * as oauth from "oauth4webapi";
 import type { Cipher } from "../../adapter/crypto/cipher.ts";
-import { newIdClient, toIdTokens } from "../../adapter/id/client.ts";
+import { toIdTokens } from "../../adapter/id/client.ts";
 import { systemClock } from "../../adapter/system.ts";
-import {
-  container,
-  idClientConfig,
-  idOrigin,
-  sessionCipher,
-} from "../container.ts";
+import { ExternalError } from "../../domain/shared/error.ts";
+import { container, idClient, idOrigin, sessionCipher } from "../container.ts";
 import { valueOrThrow } from "../http/error.ts";
 import { safeReturnTo } from "../http/session.ts";
 import {
@@ -28,12 +26,7 @@ const SCOPE = "openid profile offline_access";
 const LOGIN_COOKIE = "soko_login";
 const LOGIN_MAX_AGE = 10 * 60;
 
-type LoginState = {
-  state: string;
-  nonce: string;
-  verifier: string;
-  returnTo: string;
-};
+type LoginState = OidcLogin & { returnTo: string };
 
 const callbackUrl = (c: Context) =>
   `${new URL(c.req.url).origin}/auth/callback`;
@@ -42,29 +35,31 @@ const isHttps = (c: Context) => new URL(c.req.url).protocol === "https:";
 
 // 設定が足りないときは、ログインできない旨の 500 にする（ログに残す）
 const requireConfig = () => {
-  const cfg = idClientConfig();
+  const client = idClient();
   const cipher = sessionCipher();
-  if (!cfg || !cipher)
+  if (!client || !cipher)
     throw new Error(
       "id でのログインの設定（ID_CLIENT_ID・ID_CLIENT_SECRET・SESSION_SECRET）が足りません",
     );
-  return { cfg, cipher };
+  return { client, cipher };
 };
 
 /**
  * GET /auth/login: id の認可エンドポイントへ送る
  */
 export const startLogin = async (c: Context) => {
-  const { cfg, cipher } = requireConfig();
-  const { as } = await newIdClient(cfg);
-  if (!as.authorization_endpoint)
-    throw new Error("id の設定に authorization_endpoint がありません");
+  const { client, cipher } = requireConfig();
   const login: LoginState = {
-    state: oauth.generateRandomState(),
-    nonce: oauth.generateRandomNonce(),
-    verifier: oauth.generateRandomCodeVerifier(),
+    ...newOidcLogin(),
     returnTo: safeReturnTo(c.req.query("return_to")),
   };
+  const url = await valueOrThrow(
+    client
+      .authorizationUrl(login, { redirectUri: callbackUrl(c), scope: SCOPE })
+      .then(
+        rslt.mapErr((e) => new ExternalError("id の設定を読めませんでした", e)),
+      ),
+  );
   setCookie(c, LOGIN_COOKIE, await cipher.encrypt(JSON.stringify(login)), {
     path: "/auth/callback",
     httpOnly: true,
@@ -73,18 +68,7 @@ export const startLogin = async (c: Context) => {
     sameSite: "Lax",
     maxAge: LOGIN_MAX_AGE,
   });
-  const url = new URL(as.authorization_endpoint);
-  url.search = new URLSearchParams({
-    response_type: "code",
-    client_id: cfg.clientId,
-    redirect_uri: callbackUrl(c),
-    scope: SCOPE,
-    state: login.state,
-    nonce: login.nonce,
-    code_challenge: await oauth.calculatePKCECodeChallenge(login.verifier),
-    code_challenge_method: "S256",
-  }).toString();
-  return c.redirect(url.toString());
+  return c.redirect(url);
 };
 
 const readLoginState = async (
@@ -111,48 +95,24 @@ const readLoginState = async (
  * GET /auth/callback: 認可コードをトークンに換え, セッションを作る
  */
 export const finishLogin = async (c: Context) => {
-  const { cfg, cipher } = requireConfig();
+  const { client, cipher } = requireConfig();
   const login = await readLoginState(c, cipher);
   // ログインの途中の Cookie がない（期限切れ・別のブラウザで開いた）: もう一度ログインからやり直す
   if (!login) return c.redirect("/auth/login");
-  const { as, client, auth, options } = await newIdClient(cfg);
-  let tokens: ReturnType<typeof toIdTokens>;
-  try {
-    const params = oauth.validateAuthResponse(
-      as,
-      client,
-      new URL(c.req.url),
-      login.state,
-    );
-    const res = await oauth.authorizationCodeGrantRequest(
-      as,
-      client,
-      auth,
-      params,
-      callbackUrl(c),
-      login.verifier,
-      { ...options, signal: AbortSignal.timeout(5000) },
-    );
-    tokens = toIdTokens(
-      await oauth.processAuthorizationCodeResponse(as, client, res, {
-        expectedNonce: login.nonce,
-      }),
-    );
-  } catch (e) {
-    // id が断った（本人がやめた・期限切れのコードなど）・応答がおかしい。ログに残して、ログインからやり直してもらう
+  const tokens = await stepAsync(
+    client.exchange(new URL(c.req.url), login, { redirectUri: callbackUrl(c) }),
+    toIdTokens,
+  );
+  if (tokens.type === "Failure") {
+    // id が断った（本人がやめた・期限切れのコードなど）・id に届かない・応答がおかしい。ログに残して、ログインからやり直してもらう
+    const { error } = tokens;
     log().warn(
-      `id でのログインに失敗しました: ${
-        e instanceof oauth.AuthorizationResponseError
-          ? e.error
-          : e instanceof Error
-            ? e.message
-            : String(e)
-      }`,
+      `id でのログインに失敗しました: ${[error.message, ...error.details].join(" / ")}`,
     );
     return c.text("ログインできませんでした。もう一度お試しください。", 400);
   }
   const { session } = await valueOrThrow(
-    container().memberUsecase.startSession(tokens),
+    container().memberUsecase.startSession(tokens.value),
   );
   await writeSessionCookie(c, cipher, session, systemClock.now().getTime());
   return c.redirect(login.returnTo);
@@ -163,7 +123,7 @@ export const finishLogin = async (c: Context) => {
  */
 export const logout = async (c: Context) => {
   const cipher = sessionCipher();
-  const cfg = idClientConfig();
+  const client = idClient();
   const current = await readSessionCookie(
     c,
     cipher,
@@ -171,21 +131,19 @@ export const logout = async (c: Context) => {
   );
   deleteSessionCookie(c);
   const origin = new URL(c.req.url).origin;
-  if (!current || !cfg) return c.redirect("/");
+  if (!current || !client) return c.redirect("/");
   const { idToken } = await valueOrThrow(
     container().memberUsecase.endSession({ sessionId: current.sessionId }),
   );
-  const endpoint = await newIdClient(cfg)
-    .then(({ as }) => as.end_session_endpoint)
-    .catch(() => undefined);
-  if (!endpoint || !idToken) return c.redirect("/");
-  const url = new URL(endpoint);
-  url.search = new URLSearchParams({
-    id_token_hint: idToken,
-    client_id: cfg.clientId,
-    post_logout_redirect_uri: `${origin}/`,
-  }).toString();
-  return c.redirect(url.toString());
+  if (!idToken) return c.redirect("/");
+  // id の設定を読めないときや, id にログアウトの画面がないときは, soko だけログアウトする
+  const url = await client.logoutUrl(idToken, { returnTo: `${origin}/` });
+  return c.redirect(
+    match(url)
+      .ok((v) => v ?? "/")
+      .err(() => "/")
+      .exhaustive(),
+  );
 };
 
 /** id のアカウントの画面（プロフィール・招待・パスキー・接続中のアプリ） */

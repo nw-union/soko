@@ -59,7 +59,7 @@ usecase → workflow/* → api・converter・type・vo・port → shared → lib
 
 ### 守ること
 
-- `domain/` は `void/*`・`hono`・`oauth4webapi`・`svelte`・`@schema` や外側の層を import しない（Biome で禁止している）
+- `domain/` は `void/*`・`hono`・`@nw-union/nw-utils/lib/oidc`・`svelte`・`@schema` や外側の層を import しない（Biome で禁止している）
 - Port（`port.ts`）は `type.ts` のドメインの型を返す。`api.ts` の DTO を返さない（DTO への変換は `converter.ts` の `convTo…Dto` で行う）
 - ログインは NWU ID（id.nw-union.net）の OIDC。soko はアカウント・パスキー・招待・プロフィールの編集を持たない（id のアカウントの画面へのリンクにする）。ログイン中のメンバーは `server/http/session.ts` の `getMember`・`requireMember` で取る
 - Web 層（`pages/`・`routes/`・`middleware/`・`crons/`）は DB と adapter を直接触らない。必要なら `…Usecase` にコマンドか Query を足して `server/container.ts` から呼ぶ（Biome で禁止している）
