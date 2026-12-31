@@ -1,5 +1,5 @@
 // 通知集約の入口の I/F（ユースケース）: NotificationUsecase と、Cmd / Evt / Query / View / DTO。
-// Web 層（pages/ routes/ crons/ auth.ts）は、ここに定義した型と server/container.ts の notificationUsecase だけを使う。
+// Web 層（pages/ routes/ middleware/ crons/）は、ここに定義した型と server/container.ts の notificationUsecase だけを使う。
 // 入力（Cmd / Query）は画面や API から来た値のまま受け取り、検証はドメインで行う。
 // 出口の I/F（副作用）は port.ts に置く
 import type { ResultAsync } from "@nw-union/nw-utils/lib/rslt";

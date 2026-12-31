@@ -1,6 +1,6 @@
 import { stepAsync } from "@nw-union/nw-utils/lib/rslt";
 import { inArray, sql } from "void/db";
-// auth.ts から読み込まれるので、Vite のエイリアス（@schema）ではなく相対パスで読む
+// Vite のエイリアス（@schema）ではなく相対パスで読む（Void の CLI などから Node で直接読まれても動くように）
 import { pushSubscriptions } from "../../db/schema.ts";
 import type { PushRepositoryPort } from "../../domain/Notification/port.ts";
 import { type Database, query, toSqliteDatetime } from "./util.ts";
