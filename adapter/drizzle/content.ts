@@ -1,6 +1,6 @@
 import { stepAsync } from "@nw-union/nw-utils/lib/rslt";
 import { asc, desc, eq, inArray, sql } from "void/db";
-// auth.ts から読み込まれるので、Vite のエイリアス（@schema）ではなく相対パスで読む（Void の CLI はエイリアスを解決できない）
+// Vite のエイリアス（@schema）ではなく相対パスで読む（Void の CLI などから Node で直接読まれても動くように）
 import {
   members,
   playlists,

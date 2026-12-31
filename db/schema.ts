@@ -31,7 +31,7 @@ export const videos = sqliteTable("videos", {
 });
 
 // ユーザーごとの視聴記録。再生したとき・YouTube で開いたときに、routes/api/watches.ts が入れる。行がなければ未視聴。
-// 動画は同期で消えて入り直すと id が変わるので、記録が残るよう youtube_id で持つ。ユーザー削除時は auth.ts で消す
+// 動画は同期で消えて入り直すと id が変わるので、記録が残るよう youtube_id で持つ。退会（id からのイベント user.deleted）で消す
 export const videoWatches = sqliteTable(
   "video_watches",
   {
@@ -43,12 +43,12 @@ export const videoWatches = sqliteTable(
 );
 
 // 新着動画のプッシュ通知の購読。端末（ブラウザ）ごとに 1 行。endpoint は購読ごとに一意。
-// 送れなくなった購読（404 / 410）は、送るときに消す。ユーザー削除時は auth.ts で消す
+// 送れなくなった購読（404 / 410）は、送るときに消す。退会（id からのイベント user.deleted）でも消す
 export const pushSubscriptions = sqliteTable(
   "push_subscriptions",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    // 購読したユーザーの ID（user.id）
+    // 購読したユーザーの ID（id のユーザー ID）
     userId: text("user_id").notNull(),
     // プッシュサービス（FCM・APNs など）の URL
     endpoint: text("endpoint").notNull().unique(),
